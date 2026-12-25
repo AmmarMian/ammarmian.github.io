@@ -7,7 +7,7 @@ _id=lambda u:re.sub(r'v\d+$','',u.rstrip('/').rsplit('/',1)[-1])
 HAL=json.load(open(os.environ.get('HAL_JSON') or D+'/hal-details.json'));_by={_id(d['uri']):d for d in HAL};_lang={_id(p['u']):p['l'] for p in PUBS}
 if os.environ.get('HAL_JSON') and len(HAL)>=len(PUBS)*.9:
     OWN=PUBS
-    PUBS=[dict(y=d['year'],t=d['title'],a=d['authorList'],v='' if d['venue']=='HAL' or d['venue'].startswith('doi:') else d['venue'],k={'SOFTWARE':'Software'}.get(d['kind'],d['kind']),u=d['uri'],l=_lang.get(_id(d['uri'])) or ('fr' if re.search(r'\b(des|les|une|pour|sur|par|du)\b',d['title'],re.I) else 'en')) for d in HAL if d['year']]
+    PUBS=[dict(y=int(d['year']),t=d['title'],a=d['authorList'],v='' if d['venue']=='HAL' or d['venue'].startswith('doi:') else d['venue'],k={'SOFTWARE':'Software'}.get(d['kind'],d['kind']),u=d['uri'],l=_lang.get(_id(d['uri'])) or ('fr' if re.search(r'\b(des|les|une|pour|sur|par|du)\b',d['title'],re.I) else 'en')) for d in HAL if d['year']]
     _m={_id(p['u']):p for p in OWN}
     for p in PUBS:   # what was corrected by hand stands, unless HAL now knows more
         m=_m.get(_id(p['u']))
@@ -59,11 +59,11 @@ def ld():
         if p['v']:a['isPartOf']={'@type':'Periodical','name':p['v']}
         if p['d'].get('doi'):a['identifier']=p['d']['doi']
         g.append(a)
-    return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':g},ensure_ascii=False,separators=(',',':')).replace('</','<\\/')+'</script>'
+    return '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@graph':g},ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'</script>'
 PROJECTS='''<div class="pj"><h3 class="i i-mountain"><a href="https://ammarmian.fr/endless-field/">Endless Field</a></h3><p>An endless procedural grassland, drawn with WebGPU. You are the wind: carry a stream of petals, bloom glowing flowers, and watch the dry field turn green behind you.</p><p class="ac"><a class="i i-play" href="https://ammarmian.fr/endless-field/">Try it</a><a href="https://github.com/AmmarMian/endless-field" class="i i-code">Code</a></p></div><div class="pj"><h3 class="i i-terminal"><a href="https://github.com/ammarmian/qanat">Qanat</a></h3><p>A command-line tool for managing and reproducing numerical experiments.</p><p class="ac"><a href="https://github.com/ammarmian/qanat" class="i i-code">Code</a></p></div>'''
 def pub(p,tag='li'):
-    v=(f'<i>{e(p["v"])}</i>'+tail(p)+', ') if p['v'] else ''
-    return f'<{tag} class="pub" id="{key(p)}" data-k="{p["k"]}" data-y="{p["y"]}"><a href="{e(p["u"])}" lang="{p["l"]}">{e(p["t"])}</a><span class="au">{authors(p)}</span><span class="ve">{v}{p["k"].lower()}</span><span class="ac">{acts(p)}<a class="pl" href="#{key(p)}" aria-label="Link to {e(p["t"])}">link</a></span></{tag}>'
+    v=(f'<i>{e(p["v"])}</i>'+e(tail(p))+', ') if p['v'] else ''
+    return f'<{tag} class="pub" id="{e(key(p))}" data-k="{e(p["k"])}" data-y="{p["y"]}"><a href="{e(p["u"])}" lang="{p["l"]}">{e(p["t"])}</a><span class="au">{authors(p)}</span><span class="ve">{v}{e(p["k"].lower())}</span><span class="ac">{acts(p)}<a class="pl" href="#{e(key(p))}" aria-label="Link to {e(p["t"])}">link</a></span></{tag}>'
 ALLBIB='<p class="allbib"><a class="i i-download" href="publications.bib" download>All of them as one BibTeX file</a></p>'
 def pubs(n=None): return '<ol class="pubs">'+''.join(pub(p) for p in PUBS[:n])+'</ol>'
 def pubs_by_year(attr=lambda y:''):
