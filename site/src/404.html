@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ammar Mian</title><meta name="robots" content="noindex">
+<script>
+/* the earlier site and the preview find their own way from the address they were asked for; everything else goes to the room it names */
+var p=location.pathname,m=/^\/(old|preview)(\/|$)/.exec(p);
+if(m){sessionStorage.redirect=location.href;location.replace('/'+m[1]+'/')}
+else{var r={about:'cv',cv:'cv',publications:'publications',now:'students',students:'students',projects:'projects',contact:'contact'}[p.split('/')[1].toLowerCase()];location.replace('/'+(r?'#'+r:''))}
+</script></head><body style="background:#0e0d1c;color:#faf7ec;font:20px Georgia,serif;padding:12vh 8vw"><p>This page is not here. <a href="/" style="color:#ffc36b">Go to the tower</a></p></body></html>

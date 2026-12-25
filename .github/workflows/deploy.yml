@@ -6,6 +6,8 @@ name: Deploy to GitHub Pages
 #   · a push to a preview branch builds master at the root as well (so the
 #     live site is exactly what master says it is) and the branch beside it
 #     under /preview/ — ammarmian.fr/preview/ — marked noindex.
+# The root is the tower of site/; the earlier 3D tower is kept at /old/
+# (scripts/build-site.sh puts both together).
 # The next push to master, or the weekly rebuild, drops the preview again.
 #
 # Deploying from a branch other than master needs that branch allowed in
@@ -77,9 +79,8 @@ jobs:
         run: |
           mkdir -p live/dist/preview
           cp -R preview/dist/. live/dist/preview/
-          # Pages serves only the root's 404 page, and its bounce has to know
-          # that /preview/... deep links belong to the preview's shell.
-          cp preview/public/404.html live/dist/404.html
+          # Pages serves only the root's 404 page; site/src/404.html already
+          # sends /preview/... and /old/... deep links to their own shells.
           # The custom domain belongs to the root, not the preview copy.
           rm -f live/dist/preview/CNAME
 

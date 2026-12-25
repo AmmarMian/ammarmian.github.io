@@ -1,0 +1,14 @@
+/* everything on one sheet: light or dark as the reader's own machine is set, and fit to print */
+@font-face{font-family:Newsreader;src:url(../fonts/newsreader-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}@font-face{font-family:Newsreader;src:url(../fonts/newsreader-italic.woff2) format("woff2");font-weight:200 800;font-style:italic;font-display:swap}@font-face{font-family:Pirata;src:url(../fonts/pirata-one.woff2) format("woff2");font-display:swap}
+:root{--ink:#1c1b33;--soft:#55567a;--mark:#a3401f;--bg:#faf7ec;color-scheme:light dark}@media(prefers-color-scheme:dark){:root{--ink:#faf7ec;--soft:#b9b2b8;--mark:#ffc36b;--bg:#0e0d1c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.5 Newsreader,Georgia,serif;-webkit-text-size-adjust:100%}main{max-width:38rem;margin:auto;padding:28px 20px 90px}a{color:inherit;text-decoration-color:var(--mark);text-underline-offset:.2em;text-decoration-thickness:1px}a:hover{color:var(--mark)}
+h1{font:400 clamp(58px,15vw,92px)/1 Pirata,serif;margin:.5em 0 .25em}h2{font-weight:300;font-size:44px;letter-spacing:-.03em;line-height:1;margin:1.6em 0 .5em}h3{font-weight:500;font-size:22px;margin:1.3em 0 .4em}ul,ol,dl{list-style:none;margin:0;padding:0}dd{margin:0}p{margin:0 0 .7em}.toc a{margin-right:.8em}
+.cv div{padding-bottom:14px}.cv dt,.wn,.wi,.au,.ve,.yr-now{color:var(--soft)}.cv b,.sv b,.nm{font-weight:600}.cv b,.sv b,.sj,.wi,.pub span{display:block}.sj{font-style:italic}.nm{margin-right:.4em}.ppl li,.pub{padding-bottom:13px;line-height:1.38}.pub>a:first-child{font-weight:600;text-decoration:none}.pub span{font-size:.88em}.pub b{color:var(--ink);font-weight:500}.ac{color:var(--soft);font-size:.9em}.ac a{margin-right:14px}.ac button,.pl{display:none}
+@media print{:root{--ink:#000;--soft:#444;--bg:#fff}body{font-size:11pt}.up,.toc,.ac,.allbib{display:none!important}h2,h3{break-after:avoid}li{break-inside:avoid}}
+/* small pictures from the Paper & Pixel set, only where they say what a thing is */
+.i::before{content:"";display:inline-block;width:16px;height:16px;margin-right:.4em;vertical-align:-.14em;background:url(icons16.png) calc(var(--i)*-16px) var(--iv,0px)/176px 32px no-repeat;image-rendering:pixelated}:root{--iv:-16px}@media(prefers-color-scheme:dark){:root{--iv:0px}}
+.i-mail{--i:0}.i-pin{--i:1}.i-link{--i:2}.i-file{--i:3}.i-copy{--i:4}.i-download{--i:5}.i-play{--i:6}.i-code{--i:7}.i-terminal{--i:8}.i-mountain{--i:9}.i-search{--i:10}
+h3.i::before{width:32px;height:32px;background-size:352px 64px;background-position:calc(var(--i)*-32px) calc(var(--iv,0px)*2);vertical-align:-.12em;margin-right:.35em}
+@media print{.i::before{display:none!important}}
+p.i{position:relative;padding-left:30px}p.i::before{position:absolute;left:0;top:.28em;margin:0}p.mail.i::before{top:calc(50% - 7px)}
+.plain-list li{margin-bottom:.7em}.plain-list b{font-weight:600}

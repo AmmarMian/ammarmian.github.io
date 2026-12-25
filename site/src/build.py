@@ -1,0 +1,23 @@
+"""python3 src/build.py : writes the pages of the site from src/content.py and src/*.html"""
+import re,os,sys,hashlib,base64
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import content as C
+R=os.environ.get('SITE_OUT') or os.path.dirname(C.D)
+def guard(s):
+    h=' '.join("'sha256-"+base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()+"'" for x in re.findall(r'<script>(.*?)</script>',s,re.S))
+    p=f"default-src 'none'; script-src 'self' {h}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.open-meteo.com; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+    return s.replace('<meta charset="utf-8">',f'<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="{p}"><meta name="referrer" content="strict-origin-when-cross-origin">',1)
+def put(n,s):
+    if n.endswith('.html'):s=guard(s)
+    os.makedirs(os.path.dirname(f'{R}/{n}') or '.',exist_ok=True);open(f'{R}/{n}','w').write(s);print(n,len(s)//1024,'KB')
+for n in('index.html','Publications.html'):put(n,re.sub(r'\{\{(.+?)\}\}',lambda m:str(eval(m[1],vars(C))),open(f'{C.D}/{n}').read()))
+put('text/index.html',re.sub(r'\{\{(.+?)\}\}',lambda m:str(eval(m[1],vars(C))),open(f'{C.D}/text.html').read()))
+put('legal/index.html',re.sub(r'\{\{(.+?)\}\}',lambda m:str(eval(m[1],vars(C))),open(f'{C.D}/legal.html').read()))
+put('publications.bib','\n\n'.join(map(C.bib,C.PUBS))+'\n')
+# earlier addresses of the site lead to the rooms of the tower
+def turn(n,up,to):put(n,f'''<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Ammar Mian</title><script>location.replace("{up}{to}")</script><meta http-equiv="refresh" content="0;url={up}{to}"><link rel="canonical" href="https://ammarmian.fr/"><p><a href="{up}{to}">Ammar Mian</a></p></html>
+''')
+for n in('CV','Students','Contact'):turn(n+'.html','./','#'+n.lower())
+for n,to in dict(about='#cv',publications='#publications',projects='#projects',contact='#contact',now='#students',students='#students',cv='#cv',elsewhere='',settings='').items():turn(n+'/index.html','../',to)
+turn('console/index.html','../','old/console')
