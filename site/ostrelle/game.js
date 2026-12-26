@@ -77,24 +77,28 @@ function finale(){trip=null;S.done=1;save();mode='bell';mt=0;force=1;for(let i=0
 let caption=0;const words_=(who,text,ms)=>{const e=$('say');clearTimeout(caption);e.classList.add('off');if(!text)return;caption=setTimeout(()=>{e.children[0].textContent=who||'';e.children[1].textContent=text;e.classList.remove('off');caption=setTimeout(()=>e.classList.add('off'),ms)},window.__still?0:350)};
 const quietly=k=>{$('tools').hidden=k;$('skip').hidden=!k;$('place').classList.add('off');unhint();if(k){cards.length=0;if(showing)next();if(talk)hush(true);trip=tapGoal=null;ptr.on=false;for(const q in keys)delete keys[q]}},ease=u=>u<0?0:u>1?1:u*u*(3-2*u);
 /* ---- the arrival. A pier somewhere else, at night, in the mist. He walks out along it with his lantern, finds a boat, rows into the white, and comes out of it here */
-const PIER=[112,-94],DECK=SURF+.95,TIP=117.4,MOOR=[117.9,-97.3],HERE=[-107,100];let show=null,thick=0,pale=0;
+const PIER=[112,-94],DECK=SURF+.95,TIP=117.4,MOOR=[117.9,-97.3],HERE=[-107,100];let show=null,thick=0,pale=0,milk=0;
+/* the white itself is a plain sheet that the browser fades on its own, so it stays smooth whatever the painter is doing. IN, WHITE, OUT: seconds */
+const IN=7,WHITE=5,OUT=8,easy=u=>(u=Math.max(0,Math.min(1,u)),u*u*(3-2*u)),veil=(o,s,wait=0)=>{let e=$('white');if(!e){if(!o)return;e=document.createElement('div');e.id='white';box.append(e);e.offsetWidth}e.style.transition=`opacity ${s}s cubic-bezier(.45,0,.55,1) ${wait}s`;e.style.opacity=o};
+/* what lies around the place where he comes out is fetched while he walks */
+const ahead=()=>{const [a,b]=W.wp(HERE[0]-12,HERE[1],SURF);for(const q of tiles)if(!q.blob&&!q.on&&!q.busy&&Math.abs((q.i+.5)*PW-a)<PW/2+w/2+200&&Math.abs((q.j+.5)*PH-b)<PH/2+h/2+60){q.busy=true;get(`sea/${q.j}${q.i}.webp?v=6`).then(v=>{q.blob=v},()=>{}).then(()=>{q.busy=false})}};
 const setBoat=(x,y,a)=>{B.x=x;B.y=y;B.a=a;B.v=0;B.w=0;B.p=0;B.row=0;camx=x;camy=y};
 const shift=async f=>{f();aim();wi=-9;slide();try{await fill()}catch{}rest();rest()};
 function arrive(back){quietly(true);mode='intro';mt=0;Snd.still(1);Snd.scene('mist');show={k:'gather',t:0,back:back||null,home:{x:back?back.x:HERE[0],y:back?back.y:HERE[1],a:back?back.a:0},f:{x:PIER[0]-19,y:PIER[1],z:DECK,a:0,p:0,f:8}}}
-function landed(){const b=show.back;show=null;mode='row';mt=0;S.intro=1;force=b?null:0;thick=thick>.02?thick:0;Snd.still(0);Snd.scene(null);words_();quietly(false);here=null;idle=0;save();box.focus({preventScroll:true});
+function landed(){veil(0,.8);const b=show.back;show=null;mode='row';mt=0;S.intro=1;force=b?null:0;thick=thick>.02?thick:0;Snd.still(0);Snd.scene(null);words_();quietly(false);here=null;idle=0;save();box.focus({preventScroll:true});
   if(b){if(S.done&&S.end<2)force=1;else{force=null;day=20}}else{setTimeout(()=>{if(force===0)force=null;day=20},400);if(!S.dived)setTimeout(()=>mode==='row'&&hint(hands==='pad'?'The stick rows, A dives, Y opens the chart.':hands==='touch'?'Hold a finger on the water. The fox rows toward it.':'Hold the mouse on the water, or use the arrow keys. Space dives.',7000),window.__still?0:2600)}}
-function skip(){if(mode==='intro'){const b=show.home;night=S.done&&S.end<2?1:0;show.k='over';show.bare=0;shift(()=>setBoat(b.x,b.y,b.a)).then(()=>{if(show){landed();thick=Math.min(thick,.5)}})}else if(mode==='end'&&cast&&!ended)curtain(true)}
+function skip(){if(mode==='intro'){const b=show.home;night=S.done&&S.end<2?1:0;show.k='over';show.bare=0;veil(1,.35);new Promise(r=>setTimeout(r,window.__still?0:380)).then(()=>shift(()=>setBoat(b.x,b.y,b.a))).then(()=>{if(show){landed();thick=Math.min(thick,.5)}})}else if(mode==='end'&&cast&&!ended)curtain(true)}
 function arrival(dt){const q=show,f=q.f;q.t+=dt;const go=k=>{q.k=k;q.t=0},to=(v,sp)=>{thick+=Math.max(-sp*dt,Math.min(sp*dt,v-thick))};
-  if(q.k==='gather'){to(1,.9);if(q.t>1.4){go('wait');force=1;night=1;pale=0;shift(()=>{q.bare=1;setBoat(...MOOR,0);camx=f.x+3;camy=f.y}).then(()=>show===q&&q.k==='wait'&&go('walk'))}}
-  else if(q.k==='walk'){to(.6,.16);if(q.t>.6&&f.x<TIP){const o=f.p;f.x=Math.min(TIP,f.x+dt*1.8);f.p=(f.p+dt*.92)%1;f.f=Math.floor(f.p*8);if(o%.5>f.p%.5)Snd.step()}else f.f=8;if(f.x>=TIP)go('look')}
+  if(q.k==='gather'){if(!q.v){q.v=1;veil(1,2.2)}to(1,.45);milk=easy(q.t/2);if(q.t>2.5){go('wait');force=1;night=1;pale=0;shift(()=>{q.bare=1;setBoat(...MOOR,0);camx=f.x+3;camy=f.y}).then(()=>show===q&&q.k==='wait'&&(go('walk'),veil(0,3),ahead()))}}
+  else if(q.k==='walk'){to(.6,.13);milk=1-easy(q.t/3);if(q.t>1.2&&f.x<TIP){const o=f.p;f.x=Math.min(TIP,f.x+dt*1.8);f.p=(f.p+dt*.92)%1;f.f=Math.floor(f.p*8);if(o%.5>f.p%.5)Snd.step()}else f.f=8;if(f.x>=TIP)go('look')}
   else if(q.k==='look'){f.f=q.t>.7?9:8;f.a=q.t>1.6?-Math.PI/4:0;if(q.t>3.4)go('hop')}
   else if(q.k==='hop'){const u=Math.min(1,q.t/.75);f.f=u<1?4:8;f.a=-Math.PI/2;f.x=TIP+(MOOR[0]-.35-TIP)*u;f.y=PIER[1]+(MOOR[1]-PIER[1])*u;f.z=DECK+(SURF+.2-DECK)*u+Math.sin(u*Math.PI)*1.5;if(u===1){Snd.bump();rip.push({x:B.x,y:B.y,age:0,life:3,amp:1.5},{x:B.x,y:B.y,age:-.5,life:3,amp:1});go('sit')}}
   /* he takes the sword from his back, holds it a moment, and lays it down in the boat */
   else if(q.k==='sit'){if(q.t>2.9&&q.bare){q.bare=0;Snd.creak(.12)}if(q.t>4.6)go('row')}
-  /* the crossing: a few strokes from the pier, three seconds into the mist, five in it, three out of it. In the white the sea is changed under him and the night ends; he never stops, and never turns */
-  else if(q.k==='row'){row(dt,[1,0,.55]);if(q.t>3.5){thick=Math.min(1,.6+.4*(q.t-3.5)/3);if(thick===1)go('lost')}}
-  else if(q.k==='lost'){row(dt,[1,0,.55]);if(q.t>2.2&&!q.moved){q.moved=1;shift(()=>{B.x=camx=HERE[0]-17;B.y=camy=HERE[1];B.a=0}).then(()=>{q.there=1})}if(q.there&&!(S.done&&S.end<2)){force=0;pale=Math.min(1,pale+dt/2.4);night=Math.min(night,1-pale)}if(q.t>=5&&q.there)go('light')}
-  else if(q.k==='light'){row(dt,[1,0,.55]);/* below a quarter next to nothing of it can be seen */thick=Math.max(.24,1-.76*q.t/3);if(!(S.done&&S.end<2)){pale=1;night=0}if(q.t>=3)landed()}}
+  /* the crossing: a few strokes from the pier, then the mist whitens and closes until there is nothing but white, and opens again. The sea is changed only when nothing at all can be seen; he never stops, and never turns */
+  else if(q.k==='row'){row(dt,[1,0,.55]);if(q.t>3.5){if(!q.w){q.w=1;veil(1,IN-2,2)}const u=(q.t-3.5)/IN;thick=.6+.4*easy(u*1.1);milk=easy(u*1.1);if(u>=1){thick=milk=1;go('lost')}}}
+  else if(q.k==='lost'){row(dt,[1,0,.55]);if(q.t>.6&&!q.moved){q.moved=1;shift(()=>{B.x=camx=HERE[0]-23;B.y=camy=HERE[1];B.a=0}).then(()=>{q.there=1})}if(q.there){/* held here until it clears */B.x=camx=HERE[0]-23;if(!(S.done&&S.end<2)){force=0;pale=1;night=0}}if(q.t>=WHITE&&q.there){go('light');veil(0,5)}}
+  else if(q.k==='light'){row(dt,[1,0,.55]);/* below a quarter next to nothing of it can be seen */thick=1-.76*easy((q.t-1.5)/(OUT-1.5));if(!(S.done&&S.end<2)){pale=1;night=0}else milk=1-easy(q.t/OUT);if(q.t>=OUT)landed()}}
 /* ---- the ending. When the clock goes and nothing is left below, the lamps go out one after the other, the near ones first.
    A single light has come down out of the sky and waits over the Open Hand. When the boat is there the others come too, on whatever floats, each with a lantern.
    They say what they have to say. The light goes down to the empty stone; they put their lanterns out; and all the lights that were ever lit here go up. The times are those of the music */
@@ -148,7 +152,7 @@ function players(){if(show&&show.k!=='gather'&&mode==='intro'){const f=show.f,k=
   for(const o of cast.souls){const k=o.z<SURF?.6+.25*Math.sin(t*3+o.p):Math.max(.12,1.15-(o.z-SURF)/52)*(.86+.14*Math.sin(t*3+o.p));sparks.push({x:o.x+Math.sin(t*.7+o.p)*.8,y:o.y,z:o.z,b:k})}}
 /* the mist lies over the picture, under the words */
 function mist_(){if(thick<=0&&!Mist.canvas)return;if(mode!=='intro')thick=Math.max(0,thick-stepped*.28);const L=[],lamp=(x,y,z,r)=>{const [a,b]=W.wp(x,y,z);L.push([a-vx,b-vy,r])};if(show&&/walk|look|hop|wait/.test(show.k)){const f=show.f;lamp(f.x+.5,f.y-.4,f.z+.6,105+3*Math.sin(t*4))}else if(mode==='intro')lamp(B.x+Math.cos(B.a)*2.75,B.y+Math.sin(B.a)*2.75,SURF+1,95+3*Math.sin(t*4));
-  Mist.draw(box,w,h,[cv.style.width,cv.style.height],vx,vy,t,Math.min(1,thick),1-night<pale?1-night:pale,L)}
+  Mist.draw(box,w,h,[cv.style.width,cv.style.height],vx,vy,t,Math.min(1,thick),1-night<pale?1-night:pale,L,milk)}
 const inp=(ox,oy,oz)=>{let x=(keys.r||0)-(keys.l||0),y=(keys.u||0)-(keys.d||0);if(x||y){tapGoal=trip=null;const m=Math.hypot(x,y);return [x/m,y/m,1]}if(pad.m){tapGoal=trip=null;return [pad.x,pad.y,pad.m]}
   if(ptr.on&&(performance.now()-ptr.t>140||ptr.far)){trip=null;const [a,b]=W.wp(ox,oy,oz),dx=ptr.x-(a-vx),dy=(ptr.y-(b-vy))/SIN,m=Math.hypot(dx,dy);if(m<9)return [0,0,0];return [dx/m,-dy/m,Math.min(1,m/44)]}
   if(trip&&mode==='row')return sail(ox,oy);
@@ -177,7 +181,7 @@ function stroke(op,dt){const c=Math.cos(B.a),s=Math.sin(B.a),hard=Math.min(1.5,.
 let vigour=1,spent=false,hard_=0,rested=9,touchRun=0;const force_=(dt,m)=>{const on=m&&!spent&&(keys.run||pad.run||touchRun);if(on){vigour=Math.max(0,vigour-dt/5);rested=0;if(!vigour){spent=true;Snd.low()}}else{rested+=dt;if(rested>.5)vigour=Math.min(1,vigour+dt/7);if(vigour>.34)spent=false}hard_+=((on?1:0)-hard_)*Math.min(1,dt*5);if(on&&!S.ran)S.ran=1;return hard_};
 function row(dt,I){const [ix,iy,m]=I,fast=trip?trip.pace||1:1+.8*force_(dt,m);let thrust=0;if(m){const d=wrap(Math.atan2(iy,ix)-B.a),al=Math.cos(d);B.w=(B.w||0)+(Math.max(-1,Math.min(1,d*1.6))*2.1-(B.w||0))*Math.min(1,dt*5);thrust=m*Math.max(.12,al)}else B.w=(B.w||0)*Math.exp(-dt*4);
   B.a=wrap(B.a+B.w*dt);/* the boat jumps forward while the blades pull and glides while they are in the air */
-  B.v+=(thrust*5.6*fast*(m?B.p>.53?1.5:.52:1)-B.v)*Math.min(1,dt*(thrust>.1?2.1:.75));const op=B.p;if(m){B.p=(B.p+dt*(.72+.42*Math.min(2,Math.abs(B.v)/5.6)))%1;B.f=Math.floor(B.p*8);stroke(op,dt)}else{B.f=8;B.p=0}
+  B.v+=(thrust*5.6*fast*(m?mode==='intro'?B.p>.53?1.1:.93:B.p>.53?1.5:.52:1)-B.v)*Math.min(1,dt*(thrust>.1?2.1:.75));const op=B.p;if(m){B.p=(B.p+dt*(.72+.42*Math.min(2,Math.abs(B.v)/5.6)))%1;B.f=Math.floor(B.p*8);stroke(op,dt)}else{B.f=8;B.p=0}
   if(playing&&m&&!trip){B.way=(B.way||0)+B.v*dt;if(B.way>45&&!S.ran&&!S.h4){S.h4=1;hint(hands==='touch'?'Keep a thumb on Row hard to go faster.':hands==='pad'?'Hold the right trigger to row harder.':'Hold Shift to row harder.',5200)}}
   B.x+=Math.cos(B.a)*B.v*dt;B.y+=Math.sin(B.a)*B.v*dt;let hit=0;for(const o of [1.75,0,-1.6]){const x=B.x+Math.cos(B.a)*o,y=B.y+Math.sin(B.a)*o,c=W.clear(x,y),r=o?.72:.95;if(c<r){const [sx,sy]=W.slope(x,y),k=r-c;B.x+=sx*k;B.y+=sy*k;hit=Math.max(hit,k);if(o)B.a=wrap(B.a+(Math.cos(B.a)*sy-Math.sin(B.a)*sx)*Math.sign(o)*k*.35)}}
   if(hit>.01){if(B.v>2.2&&t-bumpT>.5){Snd.bump();bumpT=t;rip.push({x:B.x+Math.cos(B.a)*2.4,y:B.y+Math.sin(B.a)*2.4,age:.1,life:1.5,amp:.8})}B.v*=Math.exp(-dt*7)}
@@ -324,5 +328,5 @@ let polled=0;
 /* 60 drawings a second while something is going on, 30 when the boat only drifts. A machine that cannot follow gets 30 for good, then bigger pixels. */
 (function loop(now){requestAnimationFrame(loop);pads(Math.min(.1,(now-polled)/1000||0));polled=now;const busy=playing&&(mode!=='row'||Math.abs(B.v)>.15||ptr.on||tapGoal||trip||pad.m||keys.l||keys.r||keys.u||keys.d),fps=busy?pace:30;if(now-last<1000/fps-4)return;const gap=now-last,dt=Math.min(.07,gap/1000||0);last=now;if(document.hidden||paused||!sea||window.__still){lag=0;frames=0;return}
   const a=performance.now();stepped=dt;step(dt);draw();drawn++;cost+=((performance.now()-a)-cost)*.05;if(gap<250&&fps===pace)lag+=(gap-lag)*.05;
-  if(++frames>90){if(sea&&fine()&&pace===60&&(lag>23||cost>9)){dull=true;fit();frames=0;lag=0;cost=0}else if(pace===60&&(lag>23||cost>9)){pace=30;frames=0;lag=0}else if(pace===30&&(cost>30||fps===pace&&lag>48)&&grow<2){grow++;fit();aim();frames=0;cost=0;lag=0}}})(0);
+  if(++frames>90&&(mode!=='intro'||thick>=1&&milk>=1)){if(sea&&fine()&&pace===60&&(lag>23||cost>9)){dull=true;fit();frames=0;lag=0;cost=0}else if(pace===60&&(lag>23||cost>9)){pace=30;frames=0;lag=0}else if(pace===30&&(cost>30||fps===pace&&lag>48)&&grow<2){grow++;fit();aim();frames=0;cost=0;lag=0}}})(0);
 })().catch(e=>{console.error(e);document.getElementById('go').textContent='The sea did not load. Try again';document.getElementById('go').disabled=false;document.getElementById('go').onclick=()=>location.reload()});
