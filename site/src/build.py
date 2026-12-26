@@ -20,5 +20,5 @@ def turn(n,up,to):put(n,f'''<!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><title>Ammar Mian</title><script>location.replace("{up}{to}")</script><meta http-equiv="refresh" content="0;url={up}{to}"><link rel="canonical" href="https://ammarmian.fr/"><p><a href="{up}{to}">Ammar Mian</a></p></html>
 ''')
 for n in('CV','Students','Contact'):turn(n+'.html','./','#'+n.lower())
-for n,to in dict(about='#cv',publications='#publications',projects='#projects',contact='#contact',now='#students',students='#students',cv='#cv',elsewhere='',settings='').items():turn(n+'/index.html','../',to)
+for n,to in dict(about='#cv',publications='#publications',projects='#projects',contact='#contact',now='#students',students='#students',cv='#cv',elsewhere='',settings='#settings',colophon='#colophon').items():turn(n+'/index.html','../',to)
 turn('console/index.html','../','old/console')

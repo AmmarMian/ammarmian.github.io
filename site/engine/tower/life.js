@@ -2,12 +2,13 @@ window.ROAM={"p":[[3.48,2.08,0.16],[3.99,2.27,0.15],[3.27,2.6,0.15],[2.74,2.68,0
 /* Those who live on the island. Rabbits, a hedgehog, a cat and two fawns go about their day between the trees; a duck takes her
    young along the canal; small birds come from outside, stay a little, and leave. ROAM: where one can walk, and from where to where. */
 (()=>{
-const R=ROAM,rnd=(a,b)=>a+Math.random()*(b-a),pick=l=>l[Math.random()*l.length|0],mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+/* nobody walks over the old computer */
+const DESK=window.DESKAT=[-4,-5.9,-.22],R=ROAM,by=j=>Math.hypot(R.p[j][0]-DESK[0],R.p[j][1]-DESK[1])<1.15;R.l=R.l.map(l=>l.filter(j=>!by(j)));const rnd=(a,b)=>a+Math.random()*(b-a),pick=l=>l[Math.random()*l.length|0],mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const WHO=[...Array(6).fill('rabbit'),'hog','cat','fawn','fawn'],HOW={rabbit:{v:1.05,go:'rabbit_hop',at:['rabbit_sit'],w:[1.2,7],n:[1,3],sh:'sh_s'},hog:{v:.17,go:'hog',at:['hog'],w:[.8,4],n:[2,6],sh:'sh_s',hold:1},cat:{v:.42,go:'cat_go',at:['cat_sit2'],w:[5,16],n:[3,8],sh:'sh_m'},fawn:{v:.36,go:'fawn_go',at:['fawn_eat','fawn_eat','fawn_stand'],w:[4,11],n:[1,4],sh:'sh_m'}};
 /* where a bird likes to sit, besides the grass */
 const TOP=[[-.52,-3.26,1.42],[.6,-5.72,1.1],[1.49,5.19,1.5],[-7.93,-4.67,1.24]];
 window.Life=class{
- constructor(T){this.T=T;const used=new Set;this.l=WHO.map((k,i)=>{let n;do n=Math.random()*R.p.length|0;while(used.has(n)||i%2&&R.p[n][1]>-3);used.add(n);return{k,n,p:R.p[n],w:rnd(0,5),left:0,look:i%2?1:-1,pose:pick(HOW[k].at),ph:rnd(0,9)}});this.b=Array.from({length:6},(_,i)=>({k:i%2?'tit':'robin',s:0,w:3+i*4+rnd(0,8),look:1,ph:rnd(0,9)}));this.d=rnd(6,20);this.dv=.2;this.dw=0}
+ constructor(T){this.T=T;const used=new Set;this.l=WHO.map((k,i)=>{let n;do n=Math.random()*R.p.length|0;while(used.has(n)||by(n)||!R.l[n].length||i%2&&R.p[n][1]>-3);used.add(n);return{k,n,p:R.p[n],w:rnd(0,5),left:0,look:i%2?1:-1,pose:pick(HOW[k].at),ph:rnd(0,9)}});this.b=Array.from({length:6},(_,i)=>({k:i%2?'tit':'robin',s:0,w:3+i*4+rnd(0,8),look:1,ph:rnd(0,9)}));this.d=rnd(6,20);this.dv=.2;this.dw=0}
  walk(o,dt){const h=HOW[o.k];if(o.to!==undefined){o.u+=dt*h.v/o.len;if(o.u<1){o.p=mix(R.p[o.n],R.p[o.to],o.u);return}o.from=o.n;o.n=o.to;o.to=undefined;o.p=R.p[o.n];if(--o.left<=0){o.w=rnd(...h.w);o.pose=pick(h.at);return}}else if((o.w-=dt)>0)return;else if(o.left<=0)o.left=Math.round(rnd(...h.n));
   const free=R.l[o.n].filter(j=>!this.l.some(q=>q!==o&&(q.n===j||q.to===j))),on=free.filter(j=>j!==o.from);if(!free.length){o.w=2;o.left=0;return}o.to=pick(on.length?on:free);o.u=0;const a=R.p[o.n],b=R.p[o.to];o.len=Math.hypot(b[0]-a[0],b[1]-a[1])}
  fly(o,dt,bad){const sit=o.s===2;if(o.s===0){if((o.w-=dt)>0||bad)return;const taken=this.b.map(q=>q.at);o.at=Math.random()<.45?pick(TOP):R.p[Math.random()*R.p.length|0];if(taken.includes(o.at)){o.w=2;return}o.high=TOP.includes(o.at);const a=rnd(0,6.28);o.a=[o.at[0]+Math.cos(a)*11,o.at[1]+Math.sin(a)*11,o.at[2]+rnd(4,7)];o.u=0;o.s=1}

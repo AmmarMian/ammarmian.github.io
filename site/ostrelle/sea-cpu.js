@@ -1,17 +1,17 @@
 /* The painter for machines without a usable graphics chip: the same picture, made pixel by pixel.
    Fetched only when sea-gl.js cannot start. */
 (function(G){
-const {SC,SIN,COS,SURF,TAU,WET,LEV,PLAIN,LIT,BL,blades,push,CN,CT,CC,cells,RN,ripple,marks,place,levelOf}=G.Drowned,P=12.8;
+const {SC,SIN,COS,SURF,TAU,WET,LEV,PLAIN,LIT,BL,blades,push,CN,CT,CC,cells,RN,ripple,marks,place,levelOf,order,flat}=G.Drowned,P=12.8;
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16),M6=Uint8Array.from({length:96},(_,i)=>i%6);
 G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
-  const {W,H}=D,{wp}=Wd,N=W*H,cx=cv.getContext('2d',{alpha:false}),idx=new Uint8Array(N).fill(D.blank[0]),z=new Uint8Array(N).fill(D.blank[1]),fl=new Uint8Array(N),lev=new Uint8Array(N).fill(8),near=new Uint8Array(N),lampL=new Uint8Array(N);
+  const {W,H}=D,{wp}=Wd,N=W*H,cx=cv.getContext('2d',{alpha:false}),idx=new Uint8Array(N).fill(D.blank[0]),z=new Int16Array(N).fill(D.blank[1]),fl=new Uint8Array(N),lev=new Uint8Array(N).fill(8),near=new Uint8Array(N),lampL=new Uint8Array(N);
   const cd=document.createElement('canvas'),cg=cd.getContext('2d',{willReadFrequently:true}),read=im=>{cd.width=im.width;cd.height=im.height;cg.drawImage(im,0,0);return cg.getImageData(0,0,im.width,im.height).data};
   const at=(()=>{const a=read(atlas),o=new Uint8Array(a.length>>2);for(let i=0;i<o.length;i++)o[i]=a[i*4];return o})(),iw=atlas.width,mos=read(mosaic),lit=[];
   let laid=0;const lay=n=>{laid=n;for(let y=0;y<mosaic.height;y++)for(let x=0;x<mosaic.width;x++){const k=(y*mosaic.width+x)*4,r=mos[k+1];if(r&&r<=n)idx[(D.mos[1]+y)*W+D.mos[0]+x]=mos[k]}};
   function lampIn([lx,ly,lz,r],a0,b0,a1,b1){const R=r*SC|0,[px,py]=wp(lx,ly,lz);for(let y=Math.max(b0,py-R|0);y<Math.min(b1,py+R);y++)for(let x=Math.max(a0,px-R|0);x<Math.min(a1,px+R);x++){const i=y*W+x,pz=z[i]/8-12,wx=(x-W/2)/SC-lx,wy=(-(y-H/2)/SC-pz*COS)/SIN-ly,wz=(pz-lz)*1.1,d=Math.sqrt(wx*wx+wy*wy+wz*wz)/r+BAY[(y&3)*4+(x&3)]*.22,v=d<.55?2:d<1.08?1:0;if(v>lampL[i])lampL[i]=v}}
   const lamp=l=>{lit.push(l);lampIn(l,0,0,W,H)};
   function tile(im,X0,Y0){const a=read(im),tw=im.width,th=im.height,K=Uint8Array.from({length:96},(_,i)=>PLAIN(i/6|0)?1:0);
-    for(let y=0;y<th;y++)for(let x=0,i=(Y0+y)*W+X0,k=y*tw*4;x<tw;x++,i++,k+=4){const c=a[k],v=a[k+1],f=a[k+2]>>5;idx[i]=c;z[i]=v;fl[i]=f;lev[i]=LEV[K[c]|(f&2)][v];lampL[i]=0}
+    for(let y=0;y<th;y++)for(let x=0,i=(Y0+y)*W+X0,k=y*tw*4;x<tw;x++,i++,k+=4){const c=a[k],v=a[k+1],f=a[k+2]>>5,g=a[k+2]&3;idx[i]=c;z[i]=g===1?v+256:g===2?v-256:v;fl[i]=f;lev[i]=g===1?0:LEV[(K[c]|(f&2))+(g===2?4:0)][v];lampL[i]=0}
     // foam distance: how many pixels to the nearest thing that stands out of the water
     for(let y=Math.max(3,Y0);y<Math.min(H-3,Y0+th);y++)for(let x=Math.max(3,X0),i=y*W+x;x<Math.min(W-3,X0+tw);x++,i++){if(z[i]<WET)continue;for(let q=1;q<4;q++)for(let e=0;e<4;e++){const j=e===0?i+q:e===1?i-q:e===2?i+q*W:i-q*W;if(z[j]<WET&&(!near[j]||near[j]>q))near[j]=q}}
     for(const l of lit)lampIn(l,X0,Y0,X0+tw,Y0+th);if(laid)lay(laid)}
@@ -22,9 +22,9 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
       a=Math.sqrt(a);o[y*CN+x]=Math.min(255,Math.max(0,1-(Math.sqrt(b)-a)/4.2)*150+Math.max(0,1-(Math.sqrt(e)-a)/9)*105)}return o};
   const ref=ripple(),off=new Int8Array(RN*RN*3),WD=blades(D,wp);
   let w=0,h=0,col,lv,dep,shd,out,sf,rsB,oxB,oyB,img,ringed=false;
-  function size(a,b){if(a===w&&b===h)return;w=a;h=b;cv.width=w;cv.height=h;const n=w*h;col=new Uint8Array(n);lv=new Uint8Array(n);dep=new Uint8Array(n);shd=new Uint8Array(n);sf=new Uint8Array(n);rsB=new Float32Array(n);oxB=new Int8Array(n);oyB=new Int8Array(n);out=new Uint32Array(n);img=new ImageData(new Uint8ClampedArray(out.buffer),w,h)}
+  function size(a,b){if(a===w&&b===h)return;w=a;h=b;cv.width=w;cv.height=h;const n=w*h;col=new Uint8Array(n);lv=new Uint8Array(n);dep=new Int16Array(n);shd=new Uint8Array(n);sf=new Uint8Array(n);rsB=new Float32Array(n);oxB=new Int8Array(n);oyB=new Int8Array(n);out=new Uint32Array(n);img=new ImageData(new Uint8ClampedArray(out.buffer),w,h)}
   const pal=new Uint32Array(96);D.pal.forEach((c,i)=>pal[i]=(255<<24|c[2]<<16|c[1]<<8|c[0])>>>0);
-  const flat=L=>{const o=new Uint8Array(9*128);L.forEach((r,l)=>o.set(r,l*128));return o},LD=flat(D.lut[0]),LN=flat(D.lut[1]),DAY=Uint32Array.from(LD,v=>pal[v]);
+  const level=L=>{const o=new Uint8Array(12*128);L.forEach((r,l)=>o.set(r,l*128));return o},LD=level(D.lut[0]),LN=level(D.lut[1]),DAY=Uint32Array.from(LD,v=>pal[v]);
   function render(st){
     const vx=st.vx|0,vy=st.vy|0,t=st.t,n=st.night||0,S=D.spr;
     for(let y=0;y<h;y++){const a=(vy+y)*W+vx,b=y*w;col.set(idx.subarray(a,a+w),b);lv.set(lev.subarray(a,a+w),b);dep.set(z.subarray(a,a+w),b)}
@@ -33,7 +33,7 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
       for(let y=0;y<s.h;y++)for(let x=0,m=(oy+y)*iw+ox;x<s.w;x++,m++){if(!at[m])continue;let fz=0,qx=X0+x,qy=Y0+y;const px=qx,py=qy;
         for(let k=0;k<2;k++){if(qx<0||qy<0||qx>=w||qy>=h){fz=zz;break}fz=dep[qy*w+qx]/8-12;const dz=Math.min(4,zz-fz);qx=px+(dz*kx|0);qy=py+(dz*ky|0)}
         if(qx<0||qy<0||qx>=w||qy>=h||fz>=zz)continue;if(soft&&((qx+qy)&1))continue;shd[qy*w+qx]=1}};
-    for(const o of st.top)if(place(D,wp,o,vx,vy,w,h))shadow(S[o.k],o.ox,o.oy,o.sx,o.sy,SURF,o.k==='leaf');
+    for(const o of st.top)if(place(D,wp,o,vx,vy,w,h))shadow(S[o.k],o.ox,o.oy,o.sx,o.sy,o.z?o.z+.4:SURF,flat(o));
     for(const o of st.swim)if(place(D,wp,o,vx,vy,w,h))shadow(S[o.k],o.ox,o.oy,o.sx,o.sy,o.z,false);
     for(const o of st.items)place(D,wp,o,vx,vy,w,h);
     for(const o of st.air){place(D,wp,o,vx,vy,w,h);const [a,b]=wp(o.x+5,o.y-4,SURF);if(a-vx>-60&&a-vx<w+60&&b-vy>-60&&b-vy<h+60)shadow(S[o.k],o.ox,o.oy,a-vx-S[o.k].w/2,b-vy-S[o.k].h/2,SURF,true)}
@@ -47,14 +47,14 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
     for(let by=(vy-10)>>7;by<=(vy+h+40)>>7;by++)for(let bx=(vx-20)>>7;bx<=(vx+w+20)>>7;bx++){const a=bx<0||by<0?null:WD.get(bx+by*64);if(!a)continue;for(let o=0;o<a.length;o+=BL){const X=a[o]-vx,Y=a[o+1]-vy;if(X<-24||Y<-13||X>w+24||Y>h+43)continue;
       const L=a[o+2],gz=a[o+3],p1=cyc*3+a[o+4],p2=cyc*2+a[o+5],lean=a[o+6],nn=a[o+7],base=a[o+8],j=a[o+9],thin=a[o+10],pu=L0?push(L0,a[o+11],a[o+12]):0,A=L*SC*.3,Hh=L*SC*COS*1.1;
       for(let q=0;q<=nn;q++){const u=q/nn,sw=((Math.sin(p1-u*2.6)*.75+Math.sin(p2-u*1.3)*.6+.75)*A+pu)*u*u,lx=Math.round(X+sw+lean*u),ly=Math.round(Y-u*Hh),zz=(gz+u*L+12)*8;if(ly<0||ly>=h)continue;
-        for(let e=0;e<(u<.75&&!thin?2:1);e++){const xx=lx+e;if(xx<0||xx>=w)continue;const i=ly*w+xx;if(dep[i]>zz+5)continue;const s=(u<.3?1:u<.7?2:3)-e+(((q>>1)+j)%5===0?1:0);col[i]=base+(s<0?0:s>5?5:s);lv[i]=Math.min(8,Math.floor(levelOf(SURF-gz-u*L)));dep[i]=zz}}}}
+        for(let e=0;e<(u<.75&&!thin?2:1);e++){const xx=lx+e;if(xx<0||xx>=w)continue;const i=ly*w+xx;if(dep[i]>zz+5)continue;const s=(u<.3?1:u<.7?2:3)-e+(((q>>1)+j)%5===0?1:0);col[i]=base+(s<0?0:s>5?5:s);lv[i]=Math.min(11,Math.floor(levelOf(SURF-gz-u*L)));dep[i]=zz}}}}
     // things on the bed, then swimmers, deepest first
     const body=(o,zz,l,lit,hz)=>{const s=S[o.k],me=o.k==='swim';for(let y=Math.max(0,-o.sy);y<s.h&&o.sy+y<h;y++){const Y=o.sy+y;for(let x=Math.max(0,-o.sx);x<s.w&&o.sx+x<w;x++){const v=at[(o.oy+y)*iw+o.ox+x];if(!v)continue;const X=o.sx+x,i=Y*w+X;if(dep[i]>zz+4)continue;let q=v-1;if(o.flash&&M6[q]<4)q+=2;else if(lit){const cz=cau[((vy+Y+hz)&127)*CN+((vx+X+hz)&127)];if(cz>LIT[l]+30&&M6[q]<4)q+=1;else if(cz<18&&M6[q]>1&&!me)q-=1}col[i]=q;lv[i]=l;dep[i]=zz}}};
     for(const o of st.items)if(o.on)body(o,Math.round((o.z+12.25)*8)+6,Math.max(1,Math.min(6,Math.round(levelOf(SURF-o.z)*.7))),false,0);
     st.swim.sort((a,b)=>a.z-b.z);for(const o of st.swim)if(o.on)body(o,Math.round((o.z+12)*8),o.k==='swim'?(o.z>11?0:1):Math.max(1,Math.min(5,Math.round(levelOf(SURF-o.z)*.62))),true,(o.z+12)*2|0);
     // surface things, north to south; whatever stands in front of them (further south, above water) hides them
-    st.top.sort((a,b)=>(a.k==='leaf')===(b.k==='leaf')?b.y-a.y:a.k==='leaf'?-1:1);
-    for(const o of st.top)if(o.on){const s=S[o.k],yb=o.y*SIN*SC,leaf=o.k==='leaf';for(let y=Math.max(0,-o.sy);y<s.h&&o.sy+y<h;y++){const Y=o.sy+y;for(let x=Math.max(0,-o.sx);x<s.w&&o.sx+x<w;x++){const v=at[(o.oy+y)*iw+o.ox+x];if(!v)continue;const X=o.sx+x,q=z[(vy+Y)*W+vx+X];if(q>202&&(leaf||H/2-(vy+Y)-(q/8-12)*COS*SC<yb-3))continue;sf[Y*w+X]=v}}}
+    st.top.sort(order);
+    for(const o of st.top)if(o.on){const s=S[o.k],yb=(o.s??o.y)*SIN*SC,leaf=flat(o),ghost=o.s!=null;for(let y=Math.max(0,-o.sy);y<s.h&&o.sy+y<h;y++){const Y=o.sy+y;for(let x=Math.max(0,-o.sx);x<s.w&&o.sx+x<w;x++){const v=at[(o.oy+y)*iw+o.ox+x];if(!v)continue;const X=o.sx+x,q=z[(vy+Y)*W+vx+X];if(q>202&&(leaf||H/2-(vy+Y)-(q/8-12)*COS*SC<yb-3)&&!(ghost&&(X+Y&1)))continue;sf[Y*w+X]=v}}}
     // rings on the water
     for(const r of st.rip){const [wa,wb]=wp(r.x,r.y,SURF),X=wa-vx,Y=wb-vy,R=r.age*2.6*SC,A=(r.amp||1)*Math.max(0,1-r.age/(r.life||2.6));if(!(A>.05&&X>-R-20&&X<w+R+20&&Y>-R-20&&Y<h+R+20))continue;ringed=true;
       const rr=R+4,y0=Math.max(0,Y-rr*SIN|0),y1=Math.min(h-1,Y+rr*SIN|0),ri=Math.max(0,R-26),ri2=ri*ri,ro2=rr*rr;
@@ -79,6 +79,5 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
     dots(0,m1);for(const o of st.air)if(o.on){const s=S[o.k];for(let y=Math.max(0,-o.sy);y<s.h&&o.sy+y<h;y++)for(let x=Math.max(0,-o.sx);x<s.w&&o.sx+x<w;x++){const v=at[(o.oy+y)*iw+o.ox+x];if(v)out[(o.sy+y)*w+o.sx+x]=pal[n>.5?LN[v-1]:v-1]}}dots(m1,m2);
     cx.putImageData(img,0,0)}
   const Mk=new Int16Array(8*6000);
-  function chart(cw,ch){const r=new Uint8Array(cw*ch),s=W/cw,Pl=D.pal,memo=new Map();for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){let R=0,g=0,b=0;for(let j=0;j<4;j++)for(let i=0;i<4;i++){const q=Math.min(H-1,(y+j/4)*s|0)*W+((x+i/4)*s|0),o=Pl[LD[lev[q]*128+idx[q]]];R+=o[0];g+=o[1];b+=o[2]}const key=(R*4096+g)*4096+b;let k=memo.get(key);if(k===undefined){R/=16;g/=16;b/=16;let bd=1e9;for(let q=0;q<84;q++){const o=Pl[q],d=(o[0]-R)**2+(o[1]-g)**2*1.4+(o[2]-b)**2;if(d<bd){bd=d;k=q}}memo.set(key,k)}r[y*cw+x]=k}return r}
-  return{kind:'cpu',size,render,lamp,lay,tile,chart}};
+  return{kind:'cpu',size,render,lamp,lay,tile}};
 })(window);

@@ -10,6 +10,8 @@ const read=c=>{const k=c.weather_code,snow=k>=71&&k<=77||k===85||k===86,wet=k>=5
 /* no answer: a sky for the season, the same for everybody for four hours */
 const dream=()=>{const n=Math.floor(Date.now()/144e5),h=Math.abs(Math.sin(n*12.9898)*43758.5453)%1,m=new Date().getMonth(),cold=m===11||m<2;return{to:full(KIND[h<.45?'clear':h<.65?'cloud':h<.77?'wind':h<.93?(cold?'snow':'rain'):'fog'])}};
 window.Weather=class{
+ /* a sky chosen by hand; 'annecy' goes back to the real one */
+ choose(n){const f=KIND[n]?{to:full(KIND[n])}:null;if(!f&&!this.fix)return;this.fix=f;this.at=0;this.next=0}
  constructor(say){this.say=say;this.to=null;this.at=0;this.next=0;const q=new URLSearchParams(location.search).get('sky');this.fix=KIND[q]?{to:full(KIND[q])}:null}
  set(w){if(!w)return;this.to=w.to;this.say?.(w.is)}
  async ask(){if(this.fix)return this.set(this.fix);let o=null;try{o=JSON.parse(localStorage.getItem('tower-sky'))}catch(e){}if(o&&Date.now()-o.t<AGE)return this.set(read(o.c));
