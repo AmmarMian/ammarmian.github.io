@@ -53,6 +53,18 @@ def body(s,arms,tail=0,legs=None,wide=0):
     s.bone((.27,.13,.8),(.38,.2,.46),.085,.07,mat='scarf');s.new().bone((-.12,.2,.86),(-.5,.42+.12*tail,.9),.1,.1,mat='scarf').bone((-.5,.42+.12*tail,.9),(-.88,.5+.34*tail,.72),.1,.09,mat='scarf',op='su',k=.05)
     for e,p in zip((1,-1),arms):arm(s,e,p)
     for e,l in zip((1,-1),legs or ((.42,.2,.06),(.42,-.2,.06))):s.new().bone((.05,.18*e,.2),l,.15,.12,mat='fur').ball(l,.12,mat='paw')
+def kiseru(o,a,b,ember=0):
+    """the long thin pipe, drawn point by point so that it never breaks: a silver mouthpiece at a, a stem of bamboo, and at b a tiny silver bowl that looks up"""
+    (x,y),(X,Y)=a,b;n=max(1,int(max(abs(X-x),abs(Y-y))+.5));h,w=o.shape
+    def dot(i,j,c):
+        if 0<=i<w and 0<=j<h:o[j,i]=c
+    L=[(int(math.floor(x+(X-x)*q/n)),int(math.floor(y+(Y-y)*q/n))) for q in range(n+1)]
+    i,j=L[-1];e=1 if X>=x else -1
+    for u,v in L[2:]+[(i,j-1),(i+e,j-1)]:
+        for d,f in((1,0),(-1,0),(0,1),(0,-1)):dot(u+d,v+f,19)
+    for q,(u,v) in enumerate(L):dot(u,v,12 if q<2 else 11 if q>n-2 else 24 if q%5 else 23)
+    dot(i,j-1,12);dot(i+e,j-1,11)
+    if ember:dot(i,j-2,29 if ember>1 else 28)
 def f_fox(k,fr):
     c,q=math.cos,math.sin;F=Fox(k,16,48,58,44,.8,.38);A=((.5,.36,.5),(.5,-.36,.5));yaw=dy=lean=lift=tail=0;look={};legs=None
     if fr<8:t=fr/8*6.283;x=.6+.28*c(t);z=.6+.14*q(t);A=((x,.4,z),(x,-.4,z));lean=8*c(t);tail=.5*q(t);dy=(0,1,1,1,0,0,0,0)[fr]
@@ -67,12 +79,20 @@ def f_fox(k,fr):
     elif fr==25:A=((-.62,.66,1.3),(.45,-.35,.5));dy=1
     elif fr==26:A=((.62,.5,.66),(.62,-.55,.66));dy=2;look=dict(eyes='shut')
     elif fr==27:A=((.6,.1,.3),(.75,-.4,.25));lean=16;dy=2
+    # the pipe: 28 at his mouth, 29 a slow draw with his eyes shut, 30 taken away, breathing out, 31 the ash knocked out over the side
+    elif fr in(28,29):A=((.45,.34,.42),(.78,-.5,1.0));dy=0;look=dict(eyes='shut') if fr==29 else {}
+    elif fr==30:A=((.45,.34,.42),(.66,-.66,.72));dy=-1;look=dict(mouth=1,eyes='shut')
+    elif fr==31:A=((.45,.34,.42),(.42,-.95,.62));dy=1
+    pipe={28:((.72,-.1,1.16),(1.62,-.82,1.5),1),29:((.72,-.1,1.16),(1.62,-.82,1.5),2),30:((.56,-.42,.86),(1.4,-1.36,1.12),1),31:((.4,-.72,.78),(.5,-1.86,.4),0)}.get(fr)
     S=F.scene(lean,lift);body(S,A,tail,legs,1 if 17<=fr<=19 else .3 if fr<8 or fr==15 else 0)
     if fr in(24,25):sword(S,*BACK,up=(.6,-.6,.5),r=1.1)
     if fr==26:sword(S,(.76,-1.12,.68),(.76,1.05,.68),r=1.15)
     if fr==23:S.box((.66,0,.66),(.2,.34,.03),rot=(0,-30,0),mat='page')
     # he looks where the boat goes; only when he is glad, waves or holds his breath does he look at us
     ahead=fr<12 or fr>22;F.layer(S);F.head((.1,0,1.42),turn(F.a,yaw,0 if ahead else 38),lean,lift,dy=dy,ahead=ahead,**look)
+    if pipe:      # in front of his face, unless he turns his back to us
+        o=F.out.copy();S=F.scene(lean,lift);p=A[1];S.new().ball(p,.12,mat='paw');kiseru(F.out,F.at(pipe[0],lean,lift),F.at(pipe[1],lean,lift),pipe[2]);F.layer(S)
+        if math.sin(math.radians(F.a))>=.5:F.out[o>0]=o[o>0]
     return F.out
 def f_walk(k,fr):
     """on his feet, a lantern in his right paw. 0-7 a step to each side, 8 standing, 9 the lantern held up, 10 looking up, 11 a paw raised; his sword on his back"""
@@ -301,7 +321,7 @@ def f_float(s,a,k,fr):
     else:
         for i,(y,r) in enumerate(((-.55,.24),(-.1,.28),(.4,.25),(.8,.2))):s.bone((-1.3+.2*i,y,.12),(1.35-.1*i,y+.08,.12),r,r*.85,mat=('ott','dwood')[i%2])
         for x in(-.7,.7):s.bone((x,-.75,.32),(x,1.,.32),.06,.06,mat='oar')
-SHEETS=dict(net=(f_net,1,3,64,54,1.,0),boat=(f_boat,32,4,88,84,1.,0),oars=(f_oars,32,9,96,92,1.,0),fox=(f_fox,16,28,48,58,.8,.38),swim=(f_swim,16,44,58,56,.8,0),surf=(f_surf,16,4,44,42,.8,0),leap=(f_leap,16,5,54,54,.8,0),walk=(f_walk,8,12,48,64,.8,0),pier=(f_pier,1,1,280,130,1.,0),float=(f_float,1,4,62,44,1.,0),frog=(f_frog,8,8,42,40,1.,0),heron=(f_heron,8,12,62,62,1.,0),otter=(f_otter,16,6,46,46,.95,0),swallow=(f_swallow,16,3,30,30,1.,0),lily=(f_lily,1,4,44,40,1.,0),
+SHEETS=dict(net=(f_net,1,3,64,54,1.,0),boat=(f_boat,32,4,88,84,1.,0),oars=(f_oars,32,9,96,92,1.,0),fox=(f_fox,16,32,48,58,.8,.38),swim=(f_swim,16,44,58,56,.8,0),surf=(f_surf,16,4,44,42,.8,0),leap=(f_leap,16,5,54,54,.8,0),walk=(f_walk,8,12,48,64,.8,0),pier=(f_pier,1,1,280,130,1.,0),float=(f_float,1,4,62,44,1.,0),frog=(f_frog,8,8,42,40,1.,0),heron=(f_heron,8,12,62,62,1.,0),otter=(f_otter,16,6,46,46,.95,0),swallow=(f_swallow,16,3,30,30,1.,0),lily=(f_lily,1,4,44,40,1.,0),
  cat=(f_cat,1,4,58,60,1.,0),owl=(f_owl,1,4,36,60,1.,0),toad=(f_toad,1,4,40,62,1.,0),turt=(f_turt,1,4,40,66,1.,0),mole=(f_mole,1,4,42,58,1.,0),pie=(f_pie,1,4,48,60,1.,0))
 LOW=('cat','owl','toad','turt','mole','pie')   # the people met are seen from lower down, or nothing would show but their hats
 def one(a):

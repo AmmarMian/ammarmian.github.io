@@ -47,7 +47,7 @@ def main():
     F=np.load(folk);S={};old=dict(gull=16,duck=16,duckling=16,find=1,tes=1,leaf=1)
     for k,nh in old.items():v=D['spr'][k];S[k]=dict(v,nh=nh,im=np.array(im(IM['m_'+k]).convert('L')))
     for k,v in D['fish'].items():S[k]=dict(w=v['cell'],h=v['cell'],n=v['n'],nh=16,im=np.array(im(IM['f_'+k]).convert('L')))
-    import importlib.util;NH=dict(boat=(32,4),oars=(32,9),fox=(16,28),swim=(16,44),surf=(16,4),leap=(16,5),frog=(8,8),heron=(8,12),otter=(16,6),swallow=(16,3),lily=(1,4),cat=(1,4),owl=(1,4),toad=(1,4),turt=(1,4),mole=(1,4),pie=(1,4),walk=(8,12),pier=(1,1),float=(1,4),net=(1,3))
+    import importlib.util;NH=dict(boat=(32,4),oars=(32,9),fox=(16,32),swim=(16,44),surf=(16,4),leap=(16,5),frog=(8,8),heron=(8,12),otter=(16,6),swallow=(16,3),lily=(1,4),cat=(1,4),owl=(1,4),toad=(1,4),turt=(1,4),mole=(1,4),pie=(1,4),walk=(8,12),pier=(1,1),float=(1,4),net=(1,3))
     for k,(nh,nf) in NH.items():q=F[k];S[k]=dict(w=q.shape[1]//nf,h=q.shape[0]//nh,n=nf,nh=nh,im=q)
     # the eight new things
     NEW=[('playbook',138.5,-3.2,'scroll'),('star',134.6,8.5,'star'),('hymnal',-117,31,'book_open'),('moon',-139,-14.2,'coin'),('herbarium',-6,98.8,'leaf'),('tonic',-46.5,101.2,'potion_green'),('log',-3.5,-101.5,'quill'),('needle',27.6,-112.6,'sword')]
