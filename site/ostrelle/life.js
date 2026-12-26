@@ -23,20 +23,38 @@ function Fish(W){const S=WHERE.map(([k,x,y],i)=>{const s={...KIND[k],k,x,y,cx:x,
       if(s.k==='minnow'){if(Math.abs(tr)/dt>1.5&&Math.random()<dt*5)f.ft=.18;f.ft-=dt;f.flash=f.ft>0}
       f.boost*=Math.exp(-dt*1.3);const v=s.v*(1+f.boost*3.2);f.v+=(v-f.v)*Math.min(1,dt*(v>f.v?7:1.5));f.x+=ca*f.v*dt;f.y+=sa*f.v*dt;
       const A=W.floor(f.x,f.y,f.z),B=W.floor(f.x+ca*1.2,f.y+sa*1.2,f.z),want=Math.min(10.6,Math.max(-25,Math.max(A,Math.min(B,A+4)))+s.up+f.q*.9);f.z+=Math.max(-1.6*dt,Math.min(2.6*dt,(want-f.z)*1.5*dt));f.p+=dt*s.beat*(.55+.45*f.v/s.v);out.push(f)}}}}}
-/* a duck and her line of ducklings: each follows the track of the one ahead */
-function Ducks(W){const fam=[[-40,44],[-34,-57],[22,38],[-86,-46],[46,8],[-158,14],[-34,84],[-70,-92]].map(([x,y],i)=>({x,y,hx:x,hy:y,a:i,v:.8,gx:x,gy:y,g:0,p:0,tr:[],n:3+i%3}));
-  return {step(dt,threats,out){for(const d of fam){d.g-=dt;if(d.g<0||Math.hypot(d.gx-d.x,d.gy-d.y)<1){d.g=8+Math.random()*8;for(let q=0;q<9;q++){const b=Math.random()*TAU,R=4+Math.random()*9;d.gx=d.hx+Math.cos(b)*R;d.gy=d.hy+Math.sin(b)*R;if(W.clear(d.gx,d.gy)>1.5)break}}
-      let ax=d.gx-d.x,ay=d.gy-d.y,m=Math.hypot(ax,ay)+.01,sp=.8;ax/=m;ay/=m;for(const T of threats){const dx=d.x-T.x,dy=d.y-T.y,q=Math.hypot(dx,dy)+.01;if(q<5){ax+=dx/q*(5-q);ay+=dy/q*(5-q);sp=2.6}}
-      const c=W.clear(d.x,d.y);if(c<2){const [sx,sy]=W.slope(d.x,d.y);ax+=sx*(2-c)*2;ay+=sy*(2-c)*2}
-      const da=wrap(Math.atan2(ay,ax)-d.a);d.a+=Math.max(-2*dt,Math.min(2*dt,da));d.v+=(sp-d.v)*dt*2;const nx=d.x+Math.cos(d.a)*d.v*dt,ny=d.y+Math.sin(d.a)*d.v*dt;if(W.clear(nx,ny)>.5){d.x=nx;d.y=ny}d.p+=dt*d.v*1.4;
-      const L=d.tr[0];if(!L||Math.hypot(L[0]-d.x,L[1]-d.y)>.18){d.tr.unshift([d.x,d.y,d.a]);if(d.tr.length>60)d.tr.pop()}
-      out.push({k:'duck',x:d.x,y:d.y,a:d.a,p:d.p});for(let i=1;i<=d.n;i++){const q=d.tr[Math.min(d.tr.length-1,i*6)];if(q&&d.tr.length>i*6)out.push({k:'duckling',x:q[0]+.12*Math.sin(d.p*3+i*2),y:q[1],a:q[2],p:d.p*1.6+i*.3})}}}}}
-function Gulls(){const g=[[-67,55,9,24],[-67,55,14,21],[-15,62,10,22],[-10,-3,11,21],[66,-44,12,22],[31,-65,9,20],[74,56,16,24],[-47,2,18,22],[122,48,11,21],[142,-26,13,22],[36,-104,10,21],[30,-108,15,24],[8,104,14,22],[-150,-44,12,23]].map(([x,y,r,z],i)=>({x,y,r,z,u:h2(i,3)*TAU,s:i%2?1:-1,i,d:null}));
-  return {step(dt,t,out,fish,W,hit){for(const o of g){o.u+=o.s*dt*2.6/o.r;const r=o.r*(1+.25*Math.sin(t*.13+o.i)),x=o.x+Math.cos(o.u)*r,y=o.y+Math.sin(o.u)*r,gl=Math.sin(t*.5+o.i*2)>.1,z=o.z+Math.sin(t*.4+o.i);
-      // now and then one sees a shoal, folds its wings and goes for it
-      if(!o.d&&dt&&Math.random()<dt*.06){const f=fish[Math.random()*fish.length|0];if(f&&f.k==='minnow'&&Math.hypot(f.x-x,f.y-y)<18&&W.clear(f.x,f.y)>1.2)o.d={u:0,x:f.x,y:f.y,in:0}}
-      if(o.d){const d=o.d;d.u+=dt/3.4;const u=d.u,k=u<.36?(u/.36)**2:Math.max(0,1-(u-.36)/.64),e=k*k*(3-2*k),X=x+(d.x-x)*e,Y=y+(d.y-y)*e;if(u>.36&&!d.in){d.in=1;hit(d.x,d.y)}if(u>=1)o.d=null;out.push({k:'gull',x:X,y:Y,z:z+(SURF+.2-z)*e,a:u<.36?Math.atan2(d.y-y,d.x-x):o.u+o.s*Math.PI/2,f:u<.36?6:Math.floor(t*13)%8});continue}
-      out.push({k:'gull',x,y,z,a:o.u+o.s*Math.PI/2,f:gl?6:Math.floor(t*9+o.i*3)%8})}}}}
+/* Ducks. She sees where the boat is heading and goes aside in good time, away from its path, the faster the closer it is.
+   Each duckling swims for itself: it keeps to the one ahead, gets out of the way on its own side, and hurries back into line afterwards */
+function Ducks(W){const fam=[[-40,44],[-34,-57],[22,38],[-86,-46],[46,8],[-158,14],[-34,84],[-70,-92]].map(([x,y],i)=>({x,y,hx:x,hy:y,a:i,v:.8,gx:x,gy:y,g:0,p:0,side:0,al:0,L:Array.from({length:3+i%3},(_,q)=>({x:x-Math.cos(i)*(q+1)*.85,y:y-Math.sin(i)*(q+1)*.85,a:i,v:.8,p:q*.3,side:0,al:0}))}));
+  /* which way is out, and how urgent: 0 to 1 */
+  const flee=(d,B)=>{const c=Math.cos(B.a),s=Math.sin(B.a),dx=d.x-B.x,dy=d.y-B.y,u=dx*c+dy*s,v=-dx*s+dy*c,q=Math.hypot(dx,dy),ahead=u>-3.4&&u<4+Math.max(0,B.v)*2.1&&Math.abs(v)<4.4&&B.v>.5;if(!ahead&&q>4.2){d.side=0;return 0}
+    if(!d.side){d.side=v>=0?1:-1;/* not into a wall */const e=d.side;if(W.clear(d.x-s*e*3,d.y+c*e*3)<.6&&W.clear(d.x+s*e*3,d.y-c*e*3)>1&&Math.abs(v)<1&&u>5)d.side=-e}
+    if(ahead){const k=Math.max(0,1-Math.abs(v)/4.4),n=Math.max(0,1-Math.max(0,u-3)/(1+Math.max(.5,B.v)*2.1));d.fx=-s*d.side+c*.25;d.fy=c*d.side+s*.25;return Math.min(1,.25+k*.5+n*.5)}
+    d.fx=dx/(q+.01);d.fy=dy/(q+.01);return .3+.5*(1-q/4.2)};
+  const swim=(d,ax,ay,sp,al,dt,B)=>{const c=W.clear(d.x,d.y);if(c<1.6){const [sx,sy]=W.slope(d.x,d.y);ax+=sx*(1.6-c)*1.6;ay+=sy*(1.6-c)*1.6}
+    const da=wrap(Math.atan2(ay,ax)-d.a),mt=(1.6+al*4)*dt;d.a=wrap(d.a+Math.max(-mt,Math.min(mt,da*(2+al*5)*dt)));d.v+=(sp*Math.max(.3,Math.cos(da))-d.v)*Math.min(1,dt*(1.6+al*6));
+    let nx=d.x+Math.cos(d.a)*d.v*dt,ny=d.y+Math.sin(d.a)*d.v*dt;if(W.clear(nx,ny)<.45){const [sx,sy]=W.slope(d.x,d.y);nx=d.x+sx*dt*1.2;ny=d.y+sy*dt*1.2}d.x=nx;d.y=ny;
+    /* the hull itself pushes what it touches aside */if(B&&dt){const c=Math.cos(B.a),s=Math.sin(B.a),dx=d.x-B.x,dy=d.y-B.y,u=dx*c+dy*s,v=-dx*s+dy*c,w=1.65*Math.min(1,(3.6-Math.abs(u))/1.4);if(w>0&&Math.abs(v)<w){const e=d.side||Math.sign(v)||1,k=Math.min(w-v*e,dt*9);const X=d.x-s*e*k,Y=d.y+c*e*k;if(W.clear(X,Y)>.2){d.x=X;d.y=Y}}}
+    d.p+=dt*(.35+d.v*1.25)};
+  return {fam,step(dt,threats,out){const B=threats[0];for(const d of fam){d.g-=dt;if(d.g<0||Math.hypot(d.gx-d.x,d.gy-d.y)<1){d.g=9+Math.random()*9;for(let q=0;q<9;q++){const b=Math.random()*TAU,R=4+Math.random()*9;d.gx=d.hx+Math.cos(b)*R;d.gy=d.hy+Math.sin(b)*R;if(W.clear(d.gx,d.gy)>1.5)break}}
+      const f=B?flee(d,B):0;d.al+=(f-d.al)*Math.min(1,dt*(f>d.al?9:.9));let ax=d.gx-d.x,ay=d.gy-d.y,m=Math.hypot(ax,ay)+.01;ax/=m;ay/=m;if(f){ax=ax*.15+d.fx*2;ay=ay*.15+d.fy*2}
+      /* she waits for those who fell behind */const last=d.L[d.L.length-1],lag=Math.hypot(last.x-d.x,last.y-d.y)-d.L.length*.95;swim(d,ax,ay,(f?1.2+3.6*f:.85*Math.max(.25,1-Math.max(0,lag)*.3)),d.al,dt,B);out.push({k:'duck',x:d.x,y:d.y,a:d.a,p:d.p});
+      let pr=d;d.L.forEach((k,i)=>{const f=B?flee(k,B):0;k.al+=(f-k.al)*Math.min(1,dt*(f>k.al?9:1.2));const g=i?.72:1,tx=pr.x-Math.cos(pr.a)*g-k.x,ty=pr.y-Math.sin(pr.a)*g-k.y,q=Math.hypot(tx,ty)+.01;let ax=tx/q,ay=ty/q,sp=Math.min(2.7,q*1.7);if(q<.25){ax=Math.cos(pr.a);ay=Math.sin(pr.a);sp=pr.v*.8}
+        if(f){ax=ax*.2+k.fx*2;ay=ay*.2+k.fy*2;sp=1.2+3.4*f}for(const o of d.L)if(o!==k){const X=k.x-o.x,Y=k.y-o.y,e=Math.hypot(X,Y)+.01;if(e<.6){ax+=X/e*(.6-e)*3;ay+=Y/e*(.6-e)*3}}
+        swim(k,ax,ay,sp,Math.max(k.al,Math.min(.6,q*.2)),dt,B);out.push({k:'duckling',x:k.x,y:k.y,a:k.a,p:k.p*1.5+i*.3});pr=k})}}}}
+/* a bird turns by leaning into the curve: the turn itself builds up and dies away, nothing jerks */
+const lean=(o,to,max,dt,quick=1.6)=>{const w=Math.max(-max,Math.min(max,wrap(to-o.a)*1.1));o.w=(o.w||0)+(w-(o.w||0))*Math.min(1,dt*quick);o.a=wrap(o.a+o.w*dt);o.x+=Math.cos(o.a)*o.v*dt;o.y+=Math.sin(o.a)*o.v*dt};
+/* Gulls hang on still wings in wide loose rounds, sinking a little, and beat their wings a few times to gain it back.
+   Now and then one sees a shoal ahead, comes down to it in a long slant, takes its fish from the surface and labours up again */
+function Gulls(){const g=[[-67,55,9,24],[-67,55,14,21],[-15,62,10,22],[-10,-3,11,21],[66,-44,12,22],[31,-65,9,20],[74,56,16,24],[-47,2,18,22],[122,48,11,21],[142,-26,13,22],[36,-104,10,21],[30,-108,15,24],[8,104,14,22],[-150,-44,12,23]].map(([x,y,r,z],i)=>{const u=h2(i,3)*TAU,s=i%2?1:-1;return{hx:x,hy:y,r,hz:z,x:x+Math.cos(u)*r,y:y+Math.sin(u)*r,z,a:u+s*Math.PI/2,w:0,v:2,s,i,p:6,beat:0,n:h2(i,5)*6,m:'soar'}});
+  return {g,step(dt,t,out,fish,W,hit){for(const o of g){
+      if(o.m==='soar'){const u=Math.atan2(o.y-o.hy,o.x-o.hx),r=o.r*(1+.3*Math.sin(t*.07+o.i*2)),e=u+o.s*.8,dx=o.hx+Math.cos(e)*r-o.x,dy=o.hy+Math.sin(e)*r-o.y;o.v+=((o.beat?2.5:2.05)-o.v)*Math.min(1,dt*.8);lean(o,Math.atan2(dy,dx)+.25*Math.sin(t*.21+o.i),.55,dt);
+        o.n-=dt;if(o.beat){o.z+=dt*.55;if(o.n<0||o.z>o.hz+1.4){o.beat=0;o.n=4+Math.random()*6}}else{o.z-=dt*.2;if(o.n<0||o.z<o.hz-1.6){o.beat=1;o.n=1.8+Math.random()*2.2}}
+        if(dt&&o.z>o.hz-1&&Math.random()<dt*.07){const f=fish[Math.random()*fish.length|0];if(f&&f.k==='minnow'){const X=f.x-o.x,Y=f.y-o.y,d=Math.hypot(X,Y);if(d>11&&d<24&&Math.abs(wrap(Math.atan2(Y,X)-o.a))<.6&&W.clear(f.x,f.y)>1.2){o.m='stoop';o.tx=f.x;o.ty=f.y;o.d0=d;o.z0=o.z;o.n=0;o.beat=0}}}}
+      else if(o.m==='stoop'){const X=o.tx-o.x,Y=o.ty-o.y,d=Math.hypot(X,Y),k=Math.min(1,d/o.d0);o.n+=dt;o.v+=((d<4?2.7:3.7)-o.v)*Math.min(1,dt*1.2);lean(o,Math.atan2(Y,X),1.1,dt,3);const z=SURF+.3+(o.z0-SURF-.3)*k*k*(3-2*k);o.z+=(z-o.z)*Math.min(1,dt*4);
+        if(d<.6||o.n>14){if(d<.6)hit(o.x,o.y);o.m='rise';o.beat=1}}
+      else{o.beat=1;o.v+=(2.3-o.v)*Math.min(1,dt);const X=o.hx-o.x,Y=o.hy-o.y;lean(o,Math.atan2(Y,X),.6,dt);o.z+=dt*Math.min(1.5,.4+(o.z-SURF)*.5);if(o.z>o.hz){o.m='soar';o.n=1}}
+      /* a beat once begun is finished, then the wings are held */if(o.beat||Math.floor(o.p)%8!==6)o.p+=dt*(o.m==='rise'?9:6.5);out.push({k:'gull',x:o.x,y:o.y,z:o.z,a:o.a,f:Math.floor(o.p)%8})}}}}
 /* Leaves. One comes down from the trees of the sky, lies on the water for some minutes, takes water, and goes down to the bottom.
    m: 0 afloat, 1 falling, 2 going down, 3 on the bottom. n: seconds left of it */
 function Leaves(W){const L=[];const add=(x,y,i)=>{if(W.clear(x,y)>.3)L.push({x,y,hx:x,hy:y,k:h2(i,6)*5|0,r:h2(i,7),vx:0,vy:0,m:0,n:4+h2(i,8)*260,z:SURF,o:{k:'leaf',x:0,y:0,f:0}})};let i=0;
@@ -79,7 +97,7 @@ function Wild(W,D,api){
   const flies=[];for(const [x,y] of [...D.perch.filter((_,i)=>i%2===0).map(q=>[q[0]+1.5,q[1]-2]),[-139,-15],[-122,28],[-42,87],[-22,97],[-62,72],[-104,0],[-152,-40]])flies.push({x,y,q:0,F:Array.from({length:13},(_,i)=>({x:x+(R()-.5)*5,y:y+(R()-.5)*5,z:SURF+1+R()*2,vx:0,vy:0,p:R()*TAU,w:1.75+R()*.5,n:R()*9}))});
   const herons=D.perch.map(p=>({p,n:frogs.reduce((n,f)=>n+(near(f,{x:p[0],y:p[1]},9)?1:0),0)})).sort((a,b)=>b.n-a.n).reduce((L,{p})=>(L.length<4&&!L.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<18)&&L.push(p),L),[]).map(([x,y,z],i)=>({x,y,z,a:h2(i,2)*TAU,m:'stand',u:0,c:3+i*2,pr:null}));
   const otters=[[-120,-14],[-20,-38],[-30,84]].map(([x,y],i)=>({x,y,hx:x,hy:y,a:i,v:0,m:'swim',u:0,z:SURF,p:0,gx:x,gy:y,g:0,side:1,know:null}));
-  const flock=Array.from({length:9},(_,i)=>({x:0,y:0,z:19,a:i,v:7,sk:0,i})),ROOST=[[-139,25],[-60,52],[-22,104],[-66,-24]];let rider=null,still=0,fast=0,hush=0,at=null,choir=0,rest=0;
+  const flock=Array.from({length:9},(_,i)=>({x:0,y:0,z:19,a:i,v:4.3,w:0,sk:0,i})),ROOST=[[-139,25],[-60,52],[-22,104],[-66,-24]];let rider=null,still=0,fast=0,hush=0,at=null,choir=0,rest=0;
   const jump=(f,s,quick)=>{if(f.s)f.s.by=null;f.s=s;if(s)s.by=f;f.m='jump';f.u=quick?.12:0;f.x0=f.x;f.y0=f.y;f.z0=f.z||SURF;const d=s?Math.hypot(s.x-f.x,s.y-f.y):2;f.t=.34+d*.06;if(s)f.a=Math.atan2(s.y-f.y,s.x-f.x)};
   const dive=f=>{if(f.s)f.s.by=null;f.s=null;f.m='jump';f.u=0;f.t=.4;f.x0=f.x;f.y0=f.y;f.z0=f.z||SURF;const c=f.a+(R()-.5);f.x1=f.x+Math.cos(c)*1.8;f.y1=f.y+Math.sin(c)*1.8;f.a=c};
   return {frogs,flies,herons,otters,flock,get rider(){return rider},sing(){choir=9;hush=0},
@@ -108,9 +126,9 @@ function Wild(W,D,api){
       if(night>.25&&f.eat<-1.5)for(const s of flies){if(Math.abs(s.x-f.x)>14)continue;for(const q of s.F)if(near(q,f,1.7)&&R()<dt*5){f.a=Math.atan2(q.y-f.y,q.x-f.x);f.eat=.2;q.x=s.x+(R()-.5)*7;q.y=s.y+5;break}if(f.eat>0)break}
       const o={k:'frog',x:f.x,y:f.y,a:f.a,f:f.eat>0?7:f.cr>0?(f.cr>.45||f.cr<.14?2:3):f.bl<.14?1:0};if(f.m==='ride'){o.z=SURF+.75;o.s=boat.y-.01}else if(f.z)o.z=f.z;top.push(o)}
     // herons
-    for(const h of herons){const d=Math.hypot(boat.x-h.x,boat.y-h.y);if(h.m==='fly'){h.u+=dt/h.t;const u=Math.min(1,h.u),e=u*u*(3-2*u);h.x=h.x0+(h.x1-h.x0)*e;h.y=h.y0+(h.y1-h.y0)*e;const z=h.z0+(h.z1-h.z0)*u+Math.sin(u*Math.PI)*7;if(u>=1){h.m='stand';h.z=h.z1;h.c=3}if(see(h))air.push({k:'heron',x:h.x,y:h.y,z,a:h.a,f:8+Math.floor(t*6)%4});continue}
+    for(const h of herons){const d=Math.hypot(boat.x-h.x,boat.y-h.y);if(h.m==='fly'){h.u+=dt/h.t;const u=Math.min(1,h.u),e=u*u*(3-2*u);h.x=h.x0+(h.x1-h.x0)*e;h.y=h.y0+(h.y1-h.y0)*e;const z=h.z0+(h.z1-h.z0)*u+Math.sin(u*Math.PI)*h.up;if(u>=1){h.m='stand';h.z=h.z1;h.c=3}if(see(h))air.push({k:'heron',x:h.x,y:h.y,z,a:h.a,f:u>.8?10:8+Math.floor(h.u*h.t*5.2)%4});continue}
       if(!see(h,14))continue;h.c-=dt;
-      if(d<6.5&&(boat.v>.8||d<4)){let b=null,m=-1;for(const p of D.perch){const e=Math.hypot(p[0]-h.x,p[1]-h.y),q=Math.hypot(p[0]-boat.x,p[1]-boat.y);if(e>12&&e<60&&q-e*.5+R()*8>m&&!herons.some(o=>Math.hypot(o.x-p[0],o.y-p[1])<4)){m=q-e*.5;b=p}}if(b){h.m='fly';h.u=0;h.x0=h.x;h.y0=h.y;h.z0=h.z;[h.x1,h.y1,h.z1]=b;h.a=Math.atan2(h.y1-h.y,h.x1-h.x);h.t=1.5+Math.hypot(h.x1-h.x,h.y1-h.y)/9;api.squawk();continue}}
+      if(d<6.5&&(boat.v>.8||d<4)){let b=null,m=-1;for(const p of D.perch){const e=Math.hypot(p[0]-h.x,p[1]-h.y),q=Math.hypot(p[0]-boat.x,p[1]-boat.y);if(e>9&&e<34&&q-e*.5+R()*8>m&&!herons.some(o=>Math.hypot(o.x-p[0],o.y-p[1])<4)){m=q-e*.5;b=p}}if(b){h.m='fly';h.u=0;h.x0=h.x;h.y0=h.y;h.z0=h.z;[h.x1,h.y1,h.z1]=b;h.a=Math.atan2(h.y1-h.y,h.x1-h.x);{const e=Math.hypot(h.x1-h.x,h.y1-h.y);h.t=1.6+e/3.4;h.up=Math.min(6,2+e*.14)}api.squawk();continue}}
       if(h.m==='stand'&&h.c<0){let p=null;for(const f of frogs)if(f.m==='sit'&&near(f,h,9)&&!near(f,h,1)){p=f;break}if(p){h.pr=p;h.m='stalk';h.u=0}else{h.c=4+R()*6;if(R()<.4){h.m='strike';h.u=0;h.pr=null}else h.to=h.a+(R()-.5)*2}}
       if(h.to!=null){turn(h,h.to,dt*1.5);if(Math.abs(wrap(h.to-h.a))<.05)h.to=null}
       if(h.m==='stalk'){const p=h.pr,q=Math.atan2(p.y-h.y,p.x-h.x);turn(h,q,dt*1.4);h.u+=dt;if(p.m!=='sit'){h.m='stand';h.c=4}else if(h.u>1.8){const e=Math.hypot(p.x-h.x,p.y-h.y);if(e>2.6){h.x+=Math.cos(q)*dt*.0;h.m='stand';h.c=6;const s=free(p,2,7,h);s?jump(p,s):dive(p)}else{h.m='strike';h.u=0;if(R()<.75)dive(p)}}}
@@ -130,10 +148,10 @@ function Wild(W,D,api){
       if(!see(o))continue;const q={k:'otter',x:o.x,y:o.y,a:o.a,f:o.m==='float'?4+(Math.floor(o.p*4)&1):Math.floor(o.p*4)%4};if(o.z>12.2){top.push(q);if(o.v>1.6&&Math.random()<dt*2.2)api.ring(o.x,o.y,.35)}else{q.z=o.z;sw.push(q)}}
     // swallows: they fly in the light, drink on the wing, and hunt what blinks at dusk
     {let b=ROOST[0],m=1e9;for(const q of ROOST){const d=Math.hypot(q[0]-cam.x,q[1]-cam.y);if(d<m){m=d;b=q}}if(night<.75&&m<50){if(at!==b){at=b;flock.forEach((f,i)=>{f.x=b[0]+20+i;f.y=b[1]+16+(i%3);f.z=20})}
-      const cx=b[0]+Math.sin(t*.23)*15,cy=b[1]+Math.cos(t*.31)*12;let mx=0,my=0;for(const f of flock){mx+=f.x/9;my+=f.y/9}
+      const cx=b[0]+Math.sin(t*.13)*15,cy=b[1]+Math.cos(t*.175)*12;let mx=0,my=0;for(const f of flock){mx+=f.x/9;my+=f.y/9}
       for(const f of flock){let ax=(cx-f.x)*.10+(mx-f.x)*.10,ay=(cy-f.y)*.10+(my-f.y)*.10;for(const g of flock){if(g===f)continue;const dx=f.x-g.x,dy=f.y-g.y,d=Math.hypot(dx,dy)+.01;if(d<2){ax+=dx/d*(2-d)*1.6;ay+=dy/d*(2-d)*1.6}else if(d<7){ax+=Math.cos(g.a)*.25;ay+=Math.sin(g.a)*.25}}
-        ax+=Math.cos(t*1.1+f.i*2)*.7;ay+=Math.sin(t*1.3+f.i*3)*.7;turn(f,Math.atan2(ay,ax),dt*2.6);f.x+=Math.cos(f.a)*f.v*dt;f.y+=Math.sin(f.a)*f.v*dt;
-        if(f.sk<=0&&R()<dt*.09&&W.clear(f.x+Math.cos(f.a)*4,f.y+Math.sin(f.a)*4)>2)f.sk=1.5;f.sk-=dt;const low=f.sk>0&&W.clear(f.x,f.y)>.8;f.z+=((low?SURF+.35:17.5+f.i*.5+Math.sin(t*.8+f.i)*1.4)-f.z)*Math.min(1,dt*(low?4:1.6));if(low&&f.z<SURF+.8&&R()<dt*9)api.ring(f.x,f.y,.4);if(R()<dt*.02)api.chirp(Math.max(0,1-m/50));
-        if(see(f))air.push({k:'swallow',x:f.x,y:f.y,z:f.z,a:f.a,f:low||Math.sin(t*2+f.i*2)>.55?1:Math.floor(t*11+f.i)%3})}}else at=null}}}}
+        ax+=Math.cos(t*.5+f.i*2)*.6+Math.cos(f.a)*.7;ay+=Math.sin(t*.6+f.i*3)*.6+Math.sin(f.a)*.7;const cy_=(t*.42+f.i*.37)%1,flap=cy_<.42;f.v+=((flap?4.7:3.9)-f.v)*Math.min(1,dt*1.5);lean(f,Math.atan2(ay,ax),1.5,dt,2.6);
+        if(f.sk<=0&&R()<dt*.06&&W.clear(f.x+Math.cos(f.a)*6,f.y+Math.sin(f.a)*6)>2)f.sk=3.6;f.sk-=dt;const low=f.sk>0&&W.clear(f.x,f.y)>.8;f.z+=((low?SURF+.35:17.5+f.i*.5+Math.sin(t*.8+f.i)*1.4)-f.z)*Math.min(1,dt*(low?1.7:.9));if(low&&f.z<SURF+.8&&R()<dt*3)api.ring(f.x,f.y,.4);if(R()<dt*.02)api.chirp(Math.max(0,1-m/50));
+        if(see(f))air.push({k:'swallow',x:f.x,y:f.y,z:f.z,a:f.a,f:flap?[1,0,1,2][Math.floor(cy_*2.38*10)%4]:1})}}else at=null}}}}
 G.Life={Fish,Ducks,Gulls,Leaves,Wake,Wild,wrap};
 })(window);
