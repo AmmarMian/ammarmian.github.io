@@ -2,7 +2,7 @@
 Made from the game by `tools/ostrelle/lore.cjs`. Change the words in `site/ostrelle/words.js`.
 
 ## What is true
-The sea never rose. A hand under the ground held Ostrelle up, and slowly let go of it, as it had of ten cities before. One autumn evening the high city went up into the sky with all who would go; the streets were too heavy. A few stayed: the surveyor, the one who wrote the History, and the three who kept the clock until the others were out of sight and then took it apart. That is a lifetime ago. Those met now are strangers looking through what is left; only the turtle was there, as a child. The tone: quiet and sorry, never a joke at the cost of the place.
+The sea never rose. A hand under the ground held Ostrelle up, and slowly let go of it, as it had of ten cities before. One autumn evening the high city went up into the sky with all who would go; the streets were too heavy. A few stayed: the surveyor, the one who wrote the History, and the three who kept the clock until the others were out of sight and then took it apart. That is a lifetime ago. Those met now are strangers looking through what is left; only the turtle was there, as a child. When the clock goes and everything has been found, the lamps go out and one light comes down to the eleventh stone. What it is, nobody says. The tone: quiet and sorry, never a joke at the cost of the place.
 
 ## The opening
 One autumn evening the high city went up into the sky. The streets were too heavy to take, and the sea has them now. Row the fox over what is left, watch for a glint in the water, and dive while your breath lasts.
@@ -329,6 +329,32 @@ To the south-east, a long way out in the sand: five fingertips.
 
 I do not know who I would report them to.
 
+## The ending
+When the clock goes and all 32 things are found, the lamps go out one after the other. A single light waits over the Open Hand, then goes down to the empty eleventh stone.
+
+### What each of them says then
+- **Pilchard, in a bathtub**: I have put out my own lamp, to see it better. Tomorrow I will take the things back to where I found them.
+- **Maud, who reads what is left**: They wrote down everything except goodbye. I think that is it, there, going down.
+- **Bram, who carries a lamp**: I have carried a flame to every empty church on this coast. I never thought that somebody might carry one to us.
+- **Marrow, an old diver**: I was looking up when they left, and I am looking up again. I had forgotten that it was so quiet.
+- **Hesper, who looks for seeds**: I cannot see it. But something in the glasshouse has just opened, and it is not the season.
+- **Corvin, who draws the maps**: The eleventh stone. I will draw it on the map tonight, and then I think I will stop measuring.
+
+### The last page
+The eleventh stone
+
+Someone has come down to stand for Ostrelle after all. Perhaps it is one of those who left. Perhaps it is only a lamp they kept.
+
+What Ostrelle left has been found, and held once more. Nobody is waiting for you to go. You can stay as long as you like.
+
+### What they say from then on
+- **Pilchard, in a bathtub**: It is all back where it lay, one thing after the other. The tub sits higher in the water now, and so do I.
+- **Maud, who reads what is left**: I have begun a page of my own. The day, the weather, and who came by. You are on it.
+- **Bram, who carries a lamp**: One lamp, and it is enough to read the hymn by. I think this is where I stop walking.
+- **Marrow, an old diver**: Nobody came back. I had to see that for myself, I think, before I could stop waiting. Stay a little, if you have the time.
+- **Hesper, who looks for seeds**: I have a pocket full of their seeds, all dry. In spring I will take them home, and see which of them remember.
+- **Corvin, who draws the maps**: I measured it once more, out of habit. It has not risen. Perhaps it only wanted to know that somebody was left.
+
 ## Messages
 
 - Too close to the stones to jump. Row out a little.
@@ -349,6 +375,8 @@ I do not know who I would report them to.
 - (number) things are still down there.
 - One thing is still down there.
 - Everything Ostrelle left has been held once more.
+- One after the other, the lamps are going out.
+- Far in the south, over the Open Hand, a single light has come down.
 - The way is blocked. Row from here.
 - Keep a thumb on Row hard to go faster.
 - Hold the right trigger to row harder.

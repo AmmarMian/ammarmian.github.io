@@ -116,6 +116,8 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
   const here=new Map(),on=f=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,RW,RH);gl.bindVertexArray(none);gl.enable(gl.SCISSOR_TEST)},off=()=>gl.disable(gl.SCISSOR_TEST);
   const lampIn=(l,x,y,a,b)=>{const [X,Y]=wp(l[0],l[1],l[2]),R=l[3]*SC+2|0;x=Math.max(x,X-R|0);y=Math.max(y,Y-R|0);a=Math.min(a,X+R|0);b=Math.min(b,Y+R|0);if(a<=x||b<=y)return;const o=use('lamp');gl.uniform4f(loc(o,'uL'),...l);gl.uniform2f(loc(o,'uS'),D.W,D.H);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);gl.blendFunc(gl.ONE,gl.ONE);cut(x,y,a,b,(p,q)=>{gl.uniform2i(loc(o,'uO'),p,q);gl.drawArrays(gl.TRIANGLES,0,3)});gl.disable(gl.BLEND)};
   const lamp=l=>{lit.push(l);on(fDer);for(const [x,y,a,b] of here.values())lampIn(l,x,y,a,b);off()};
+  /* put one out: its share of light is wiped, and what the others give there is laid on again */
+  const dark=l=>{const k=lit.indexOf(l);if(k<0)return;lit.splice(k,1);const [X,Y]=wp(l[0],l[1],l[2]),R=l[3]*SC+3|0;on(fDer);gl.clearColor(0,0,0,0);for(const [x,y,a,b] of here.values()){const e=Math.max(x,X-R|0),f=Math.max(y,Y-R|0),g=Math.min(a,X+R|0),h=Math.min(b,Y+R|0);if(g<=e||h<=f)continue;gl.colorMask(false,false,true,false);cut(e,f,g,h,()=>gl.clear(gl.COLOR_BUFFER_BIT));gl.colorMask(true,true,true,true);for(const q of lit)lampIn(q,e,f,g,h)}off()};
   function tile(im,x,y){const X=x+im.width,Y=y+im.height;gl.activeTexture(gl.TEXTURE0);gl.texSubImage2D(gl.TEXTURE_2D,0,x%RW,y%RH,gl.RGBA,U,im);here.set(x+','+y,[x,y,X,Y]);on(fDer);
     // its neighbours look over the edge at it: they get their borders done again
     const part=(x,y,a,b)=>{const o=use('derive');gl.uniform2i(loc(o,'uW'),D.W,D.H);cut(x,y,a,b,(p,q)=>{gl.uniform2i(loc(o,'uO'),p,q);gl.drawArrays(gl.TRIANGLES,0,3)});for(const l of lit)lampIn(l,x,y,a,b)};part(x,y,X,Y);
@@ -165,5 +167,5 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     const dots=(a,b)=>{if(b<=a)return;o=use('mark');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.bindVertexArray(vm);gl.drawArrays(gl.POINTS,a,b-a)};
     dots(0,m1);if(q5>q4){gl.bindVertexArray(vq);o=quad('air',0,0,-1);gl.uniform1f(loc(o,'uH'),h);gl.uniform1i(loc(o,'uK'),n>.5?1:0);quads(q4,q5)}dots(m1,m2);
     if(fShot){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w*K,h*K);gl.bindVertexArray(none);o=use('lens');gl.uniform2f(loc(o,'uS'),w,h);gl.uniform1f(loc(o,'uK'),K);gl.uniform1f(loc(o,'uY'),1-(st.focus??.5));gl.drawArrays(gl.TRIANGLES,0,3)}}
-  return{kind:'gl',gl,size,render,lamp,lay,tile,drop:evict}};
+  return{kind:'gl',gl,size,render,lamp,dark,lay,tile,drop:evict}};
 })(window);

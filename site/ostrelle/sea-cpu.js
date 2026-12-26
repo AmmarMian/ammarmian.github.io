@@ -9,7 +9,7 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
   const at=(()=>{const a=read(atlas),o=new Uint8Array(a.length>>2);for(let i=0;i<o.length;i++)o[i]=a[i*4];return o})(),iw=atlas.width,mos=read(mosaic),lit=[];
   let laid=0;const lay=n=>{laid=n;for(let y=0;y<mosaic.height;y++)for(let x=0;x<mosaic.width;x++){const k=(y*mosaic.width+x)*4,r=mos[k+1];if(r&&r<=n)idx[(D.mos[1]+y)*W+D.mos[0]+x]=mos[k]}};
   function lampIn([lx,ly,lz,r],a0,b0,a1,b1){const R=r*SC|0,[px,py]=wp(lx,ly,lz);for(let y=Math.max(b0,py-R|0);y<Math.min(b1,py+R);y++)for(let x=Math.max(a0,px-R|0);x<Math.min(a1,px+R);x++){const i=y*W+x,pz=z[i]/8-12,wx=(x-W/2)/SC-lx,wy=(-(y-H/2)/SC-pz*COS)/SIN-ly,wz=(pz-lz)*1.1,d=Math.sqrt(wx*wx+wy*wy+wz*wz)/r+BAY[(y&3)*4+(x&3)]*.22,v=d<.55?2:d<1.08?1:0;if(v>lampL[i])lampL[i]=v}}
-  const lamp=l=>{lit.push(l);lampIn(l,0,0,W,H)};
+  const lamp=l=>{lit.push(l);lampIn(l,0,0,W,H)},dark=l=>{const k=lit.indexOf(l);if(k<0)return;lit.splice(k,1);const R=l[3]*SC+1|0,[a,b]=wp(l[0],l[1],l[2]),x0=Math.max(0,a-R|0),y0=Math.max(0,b-R|0),x1=Math.min(W,a+R|0),y1=Math.min(H,b+R|0);for(let y=y0;y<y1;y++)lampL.fill(0,y*W+x0,y*W+x1);for(const q of lit)lampIn(q,x0,y0,x1,y1)};
   function tile(im,X0,Y0){const a=read(im),tw=im.width,th=im.height,K=Uint8Array.from({length:96},(_,i)=>PLAIN(i/6|0)?1:0);
     for(let y=0;y<th;y++)for(let x=0,i=(Y0+y)*W+X0,k=y*tw*4;x<tw;x++,i++,k+=4){const c=a[k],v=a[k+1],f=a[k+2]>>5,g=a[k+2]&3;idx[i]=c;z[i]=g===1?v+256:g===2?v-256:v;fl[i]=f;lev[i]=g===1?0:LEV[(K[c]|(f&2))+(g===2?4:0)][v];lampL[i]=0}
     // foam distance: how many pixels to the nearest thing that stands out of the water
@@ -79,5 +79,5 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
     dots(0,m1);for(const o of st.air)if(o.on){const s=S[o.k];for(let y=Math.max(0,-o.sy);y<s.h&&o.sy+y<h;y++)for(let x=Math.max(0,-o.sx);x<s.w&&o.sx+x<w;x++){const v=at[(o.oy+y)*iw+o.ox+x];if(v)out[(o.sy+y)*w+o.sx+x]=pal[n>.5?LN[v-1]:v-1]}}dots(m1,m2);
     cx.putImageData(img,0,0)}
   const Mk=new Int16Array(8*6000);
-  return{kind:'cpu',size,render,lamp,lay,tile}};
+  return{kind:'cpu',size,render,lamp,dark,lay,tile}};
 })(window);
