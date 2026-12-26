@@ -5,7 +5,7 @@ p('# What Ostrelle Left Below: all the text','Made from the game by `tools/ostre
 p('## What is true',W.slice(W.indexOf('What is true'),W.indexOf('*/')).replace(/\s+/g,' ').replace('What is true, for whoever adds to it: ','').trim().replace(/^./,c=>c.toUpperCase()));
 p('## The opening',H.match(/<h1>.*?<\/h1><p>(.*?)<\/p>/)[1]);
 const said=(f,t)=>[...G.slice(G.indexOf(f),G.indexOf(t)).matchAll(/(?:say_\(\d,|words_\('',)'([^']*)'/g)].map(m=>'- '+m[1]).join('\n');
-p('## The arrival','A pier in the mist, at night. The fox walks out along it with a lantern, takes the boat at its end, and rows until the mist closes. It opens again over Ostrelle, in the north-west. Nothing is said.');
+p('## The arrival','A pier in the mist, at night. The fox walks out along it with a lantern, takes the boat at its end, lays the sword from his back in it, and rows until the mist closes. It opens again over Ostrelle, in the north-west. Nothing is said.');
 p('## Places, and what lies there');for(const P of PLACES){p('### '+P.name,P.line);p(P.has.map(k=>`- **${T0[k][0]}**: ${T0[k][1]}`).join('\n'))}
 p('## People met');for(const f of FOLK){p('### '+f.name);const src=f.lines.map(l=>[...l.toString().matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(m=>m[1]).filter(s=>s.includes(' ')));p(src.map((v,i)=>v.length>1?`${i+1}. One of these, by what has been found:\n${v.map(s=>'   - '+s).join('\n')}`:`${i+1}. ${v[0]}`).join('\n'))}
 p('## What can be read');for(const k in READ){p('### '+READ[k][0]);READ[k].slice(1).forEach((q,i)=>p(`*Page ${i+1}*`,'',q.join('\n\n')))}

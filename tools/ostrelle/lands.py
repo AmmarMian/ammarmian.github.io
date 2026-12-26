@@ -397,15 +397,10 @@ def quiet(s):
     F=[(-5.4,5.0,(-7.6,8.6,17.4),(-8.3,9.4,23.0),(-7.4,8.6,27.4),1.25),(-1.9,6.6,(-2.7,11.,18.0),(-3.0,12.2,25.2),(-2.5,11.,30.6),1.45),(1.9,6.7,(2.7,11.2,18.4),(3.1,12.4,25.6),None,1.5),(5.3,5.4,(7.0,9.4,17.8),(7.7,10.4,24.2),(7.0,9.2,29.2),1.4)]
     for a,b,p,q,t,r in F:
         s.new().bone((a,b,12),p,r*1.12,r,mat=C).bone(p,q,r*.98,r*.88,mat=C,op='su',k=.12)
-        if t:s.bone(q,t,r*.86,r*.62,mat=C,op='su',k=.1).ell((t[0],t[1]-r*.5,t[2]+.1),(r*.42,r*.22,r*.62),mat='trim',op='su',k=.05)
+        if t:s.bone(q,t,r*.86,r*.62,mat=C,op='su',k=.1)
     s.new().bone((5.8,-3.6,12.4),(10.2,-.6,17.6),1.9,1.6,mat=C).bone((10.2,-.6,17.6),(11.2,1.2,25.6),1.5,1.1,mat=C,op='su',k=.2);PLACE['pie']=[round(x+11.2,2),round(y+2.2,2)];PLACE['pie_z']=15.4
-    s.torus((-2.85,11.6,21.4),1.85,.34,rot=(8,0,0),mat='gild')
-    s.new().bone((14.5,-10,1.1),(19,-6.5,1.2),1.35,1.05,mat=C).ell((19.6,-6.1,1.9),(.8,.7,.35),mat='trim')     # the end of the third finger
-    # the lines of the palm are writing; at the bottom of it, a door
-    for k,P in enumerate(([(4.9,1.6),(3.2,-.4),(1.2,-1.4),(-.8,-3.2),(-1.4,-5.2)],[(4.6,3.0),(2.2,1.5),(-.4,.7),(-2.6,.9),(-4.6,.1)],[(-4.9,3.0),(-2.8,3.4),(-.8,4.6),(.2,6.0)])):
-        Q=np.array([(np.interp(t,np.linspace(0,1,len(P)),[p[0] for p in P]),np.interp(t,np.linspace(0,1,len(P)),[p[1] for p in P])) for t in np.linspace(0,1,22)])
-        for u,v in zip(Q,Q[1:]):s.box(((u[0]+v[0])/2,(u[1]+v[1])/2,13.2),(.24,.12,1.6),rot=(0,0,math.degrees(math.atan2(v[1]-u[1],v[0]-u[0]))),mat='crack')
-        for q in range(2,20,3):s.box((Q[q][0]+.1,Q[q][1]+.55,13.2),(.07,.26,1.6),rot=(0,0,-20+k*18),mat='crack') if h2(q,k)>.3 else None
+    s.new().bone((14.5,-10,1.1),(19,-6.5,1.2),1.35,1.05,mat=C)     # the end of the third finger
+    # at the bottom of the palm, a door
     s.new().box((-.6,-11.4,4.6),(1.5,1.8,2.6),rot=(-34,0,0),mat='old').box((-.6,-12.4,4.),(.85,2.4,2.),rot=(-34,0,0),mat='dark',op='sub')
     for k in range(7):s.box((-.9-.05*k,-14.2-k*.75,1.7-k*.5),(1.5,.45,.3),mat='old')
     s.pop()

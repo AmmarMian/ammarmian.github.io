@@ -38,6 +38,10 @@ class Fox:
                 if im[j,i] and 0<=Y+j<s.h and 0<=X+i<s.w:s.out[Y+j,X+i]=im[j,i]
 def arm(s,e,p):
     m=((p[0]+.08)/2,p[1]+.05*e,(p[2]+.72)/2-.05);s.new().bone((.08,.27*e,.72),m,.13,.12,mat='coat').bone(m,p,.12,.11,mat='coat').ball(p,.13,mat='paw')
+def sword(s,a,b,up=(0,0,1),r=1):
+    """from the hilt at a to the point at b; up: which way its flat side faces"""
+    a,b=np.array(a,float),np.array(b,float);q=b-a;at=lambda t:tuple(a+q*t);s.new().bone(at(.2),at(.93),.085*r,.07*r,mat='steel').bone(at(.93),at(1.03),.07*r,.02,mat='steel').bone(at(0),at(.17),.06*r,.06*r,mat='belt').ball(at(-.02),.09*r,mat='tank');n=np.cross(up,q);n/=np.linalg.norm(n);c=a+q*.18;s.bone(tuple(c-n*.24*r),tuple(c+n*.24*r),.065*r,.065*r,mat='tank')
+BACK=((-.68,.6,1.66),(-1.2,-.62,-.02))      # slung over the back, the hilt behind the left shoulder, where it shows when he goes right
 def cloak(s,sway=0,wide=0):
     """the cape, from the shoulders to the ground, open on the tail; wide: how far it flies"""
     s.new().ell((-.12,0,.6),(.26,.47,.32),mat='cape').ell((-.36-.2*wide,.05*sway,.3+.2*wide),(.3+.1*wide,.62+.14*wide,.3),mat='cape',op='su',k=.12);s.ball((.29,-.02,.7),.075,mat='tank')
@@ -58,14 +62,20 @@ def f_fox(k,fr):
     elif fr<21:   # joy
         u=[(0,8,.5),(.09,-3,1.5),(.19,-4,1.72),(.09,-3,1.58),(0,3,1.15)][fr-16];lift,lean=u[0],u[1];tail=1 if fr%2 else -1;legs=((.12,.3,.0),(.12,-.3,.0)) if fr in(17,18,19) else None;look=dict(eyes='happy',mouth=1);A=((.1,.55 if fr==16 else .92,u[2]),(.1,-.55 if fr==16 else -.92,u[2]));dy=2 if fr==16 else 0
     elif fr<23:tail=1-2*(fr-21);A=((.45,.35,.5),(.1,-.84-.16*(fr-21),1.6-.14*(fr-21)));look=dict(eyes='happy',mouth=1)
-    else:A=((.5,.24,.6),(.5,-.24,.6));dy=1
+    elif fr==23:A=((.5,.24,.6),(.5,-.24,.6));dy=1
+    # just come aboard, the sword still on his back; he reaches for it, holds it a moment, and bends to lay it down
+    elif fr==25:A=((-.62,.66,1.3),(.45,-.35,.5));dy=1
+    elif fr==26:A=((.62,.5,.66),(.62,-.55,.66));dy=2;look=dict(eyes='shut')
+    elif fr==27:A=((.6,.1,.3),(.75,-.4,.25));lean=16;dy=2
     S=F.scene(lean,lift);body(S,A,tail,legs,1 if 17<=fr<=19 else .3 if fr<8 or fr==15 else 0)
+    if fr in(24,25):sword(S,*BACK,up=(.6,-.6,.5),r=1.1)
+    if fr==26:sword(S,(.76,-1.12,.68),(.76,1.05,.68),r=1.15)
     if fr==23:S.box((.66,0,.66),(.2,.34,.03),rot=(0,-30,0),mat='page')
     # he looks where the boat goes; only when he is glad, waves or holds his breath does he look at us
-    ahead=fr<12 or fr==23;F.layer(S);F.head((.1,0,1.42),turn(F.a,yaw,0 if ahead else 38),lean,lift,dy=dy,ahead=ahead,**look)
+    ahead=fr<12 or fr>22;F.layer(S);F.head((.1,0,1.42),turn(F.a,yaw,0 if ahead else 38),lean,lift,dy=dy,ahead=ahead,**look)
     return F.out
 def f_walk(k,fr):
-    """on his feet, a lantern in his right paw. 0-7 a step to each side, 8 standing, 9 the lantern held up, 10 looking up, 11 a paw raised"""
+    """on his feet, a lantern in his right paw. 0-7 a step to each side, 8 standing, 9 the lantern held up, 10 looking up, 11 a paw raised; his sword on his back"""
     c,q=math.cos,math.sin;F=Fox(k,8,48,64,44,.8,0);w=fr<8;t=fr/8*6.283 if w else 0;b=.05*abs(q(t)) if w else 0;S=F.scene(4 if w else 0,b+.42)
     S.new().ell((0,0,.46),(.34,.33,.42),mat='coat').ell((.25,0,.72),(.13,.12,.16),mat='cream',op='su',k=.03);S.torus((0,0,.3),.32,.055,mat='belt').ball((.34,0,.3),.07,mat='tank').bone((.2,-.3,.74),(.3,.26,.38),.045,.045,mat='belt').box((.04,.4,.26),(.17,.08,.14),mat='bag',rnd=.03)
     g=.5*q(t);S.new().bone((-.25,0,.14),(-.7,.14*g,.18),.15,.26,mat='fur').bone((-.7,.14*g,.18),(-1.05,.32*g,.4),.26,.13,mat='cream',op='su',k=.08)
@@ -74,7 +84,7 @@ def f_walk(k,fr):
         v=q(t)*e if w else 0;u=max(0,c(t)*e)*.14 if w else 0;S.new().bone((0,.17*e,.14),(.26*v,.18*e,-.3+u),.16,.12,mat='fur').ell((.26*v+.06,.18*e,-.36+u),(.16,.11,.09),mat='paw')
     arm(S,1,(.45,.28,1.5) if fr==11 else (.18-.26*q(t),.42,.36));h=(.55,-.38,1.02) if fr==9 else (.42,-.46,.62);arm(S,-1,h);x,y,z=h
     S.bone((x,y,z),(x+.04,y,z-.16),.03,.03,mat='iron').cone((x+.04,y,z-.2),.15,.04,.06,mat='iron').box((x+.04,y,z-.42),(.13,.13,.15),mat='glow').box((x+.04,y,z-.6),(.17,.17,.04),mat='iron')
-    F.layer(S);F.head((.1,0,1.42),turn(F.a,0,38 if fr==11 else 0),4 if w else 0,b+.42,dy=(0,1,0,0,0,1,0,0)[fr] if w else 0,ahead=w or fr==9,**(dict(eyes='happy',mouth=1) if fr==11 else {}));return F.out
+    sword(S,*BACK,up=(.6,-.6,.5),r=1.1);F.layer(S);F.head((.1,0,1.42),turn(F.a,0,38 if fr==11 else 0),4 if w else 0,b+.42,dy=(0,1,0,0,0,1,0,0)[fr] if w else 0,ahead=w or fr==9,**(dict(eyes='happy',mouth=1) if fr==11 else {}));return F.out
 def trail(s,w=0):
     """the cape in the water, floating behind the shoulders"""
     s.new().ell((.1,0,.14),(.42,.32,.18),mat='cape').ell((-.42,.08*w,.18),(.38,.42,.1),mat='cape',op='su',k=.12)
@@ -114,6 +124,7 @@ def f_leap(k,fr):
         m=(.7,.3,-.1) if e>0 else (-.1,-.62,.12);S.new().bone((.3,.24*e,0),m,.13,.11,mat='coat').ball(m,.12,mat='paw');S.new().bone((-.45,.2*e,-.03),(-1.0,.24*e,-.05),.14,.11,mat='fur').ball((-1.05,.24*e,-.05),.11,mat='paw')
     F.layer(S);F.head((.96,0,.14),turn(F.a,0,0),t,.1,puff=1,pinch=1,eyes='shut',ahead=1);return F.out
 def f_boat(s,a,k,fr):
+    # 0 as he rows, 1 with the oars taken in, 2 before the sword is laid in it
     # built of rings of planks: pointed bow, square stern
     n=15;L=2.55;pr=lambda t:(.98*(1-max(0,t)**2.6)*(1-.22*max(0,-t)**2),.52+.16*max(0,t)**2+.06*max(0,-t)**2)
     for sd in(-1,1):
@@ -127,8 +138,8 @@ def f_boat(s,a,k,fr):
     s.bone((2.4,0,.6),(2.62,0,1.05),.05,.05,mat='iron').box((2.66,0,1.05),(.19,.19,.17),mat='glow').cone((2.66,.02,1.3),.13,.03,.07,mat='iron')
     s.cyl((1.5,.12,.3),.32,.17,mat='ott').cyl((1.5,.12,.44),.24,.06,mat='iron').torus((-1.95,-.2,.24),.26,.07,mat='oar').torus((-1.95,-.2,.33),.2,.07,mat='oar')
     # his sword, hilt by the seat, the blade against the side
-    a,b=np.array([.3,-.3,.5]),np.array([2.0,-.66,.86]);q=b-a;at=lambda t:tuple(a+q*t);s.bone(at(.2),at(.93),.085,.07,mat='steel').bone(at(.93),at(1.03),.07,.02,mat='steel').bone(at(0),at(.17),.06,.06,mat='belt').ball(at(-.02),.09,mat='tank');n=np.array([-q[1],q[0],0]);n/=np.linalg.norm(n);c=a+q*.18;s.bone(tuple(c-n*.24),tuple(c+n*.24),.065,.065,mat='tank')
-    if fr:   # oars taken in
+    if fr<2:sword(s,(.3,-.3,.5),(2.0,-.66,.86))
+    if fr==1:   # oars taken in
         for e in(-1,1):s.bone((-1.9,.52*e,.66),(1.2,.46*e,.66),.05,.05,mat='plank').ell((1.5,.46*e,.66),(.42,.13,.05),mat='plank')
 def f_oars(s,a,k,fr):
     t=fr/8*6.283;d=.55*math.cos(t);up=.28*max(0,math.sin(t))-.1
@@ -276,7 +287,7 @@ def f_float(s,a,k,fr):
     else:
         for i,(y,r) in enumerate(((-.55,.24),(-.1,.28),(.4,.25),(.8,.2))):s.bone((-1.3+.2*i,y,.12),(1.35-.1*i,y+.08,.12),r,r*.85,mat=('ott','dwood')[i%2])
         for x in(-.7,.7):s.bone((x,-.75,.32),(x,1.,.32),.06,.06,mat='oar')
-SHEETS=dict(boat=(f_boat,32,2,88,84,1.,0),oars=(f_oars,32,9,96,92,1.,0),fox=(f_fox,16,24,48,58,.8,.38),swim=(f_swim,16,40,58,56,.8,0),surf=(f_surf,16,4,44,42,.8,0),leap=(f_leap,16,5,54,54,.8,0),walk=(f_walk,8,12,48,64,.8,0),pier=(f_pier,1,1,280,130,1.,0),float=(f_float,1,4,62,44,1.,0),frog=(f_frog,8,8,42,40,1.,0),heron=(f_heron,8,12,62,62,1.,0),otter=(f_otter,16,6,46,46,.95,0),swallow=(f_swallow,16,3,30,30,1.,0),lily=(f_lily,1,4,44,40,1.,0),
+SHEETS=dict(boat=(f_boat,32,3,88,84,1.,0),oars=(f_oars,32,9,96,92,1.,0),fox=(f_fox,16,28,48,58,.8,.38),swim=(f_swim,16,40,58,56,.8,0),surf=(f_surf,16,4,44,42,.8,0),leap=(f_leap,16,5,54,54,.8,0),walk=(f_walk,8,12,48,64,.8,0),pier=(f_pier,1,1,280,130,1.,0),float=(f_float,1,4,62,44,1.,0),frog=(f_frog,8,8,42,40,1.,0),heron=(f_heron,8,12,62,62,1.,0),otter=(f_otter,16,6,46,46,.95,0),swallow=(f_swallow,16,3,30,30,1.,0),lily=(f_lily,1,4,44,40,1.,0),
  cat=(f_cat,1,4,58,60,1.,0),owl=(f_owl,1,4,36,60,1.,0),toad=(f_toad,1,4,40,62,1.,0),turt=(f_turt,1,4,40,66,1.,0),mole=(f_mole,1,4,42,58,1.,0),pie=(f_pie,1,4,48,60,1.,0))
 LOW=('cat','owl','toad','turt','mole','pie')   # the people met are seen from lower down, or nothing would show but their hats
 def one(a):
