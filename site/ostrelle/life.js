@@ -1,6 +1,6 @@
 /* Fish, ducks, gulls, leaves; then the marsh: fireflies, frogs, herons, otters, swallows. Only what is near the view is simulated. */
 (function(G){
-const {TAU,h2,SURF}=G.Drowned,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const {TAU,h2,SURF,SIN,COS,SC}=G.Drowned,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const KIND={minnow:{n:30,space:.85,wid:3.2,v:2,beat:2.2,up:1.7},perch:{n:9,space:1.55,wid:3,v:1.5,beat:1.6,up:1.4},goldfish:{n:8,space:1.4,wid:2.4,v:1.2,beat:1.5,up:1.3},koi:{n:3,space:2.6,wid:2.4,v:1.1,beat:1.2,up:1.6},carp:{n:1,space:1,wid:0,v:.95,beat:.7,shy:.6,turn:1,up:1.5},ray:{n:1,space:1,wid:0,v:1.1,beat:.5,shy:.5,turn:.9,up:1.1},turtle:{n:1,space:1,wid:0,v:.8,beat:.45,shy:.4,turn:.9,up:3.2}};
 const WHERE=[['minnow',3,3],['goldfish',-1,-1.5],['koi',3,8],['turtle',2,-9],['perch',9,-10],['carp',11,-4],['minnow',-23,9],['koi',-27,11],['minnow',24,-13],['perch',-26,-13],['ray',17,10],['carp',-14,-19],
  ['minnow',-50,40],['goldfish',-44,34],['koi',-62,30],['perch',-84,44],['minnow',-86,28],['turtle',-52,26],['minnow',-6,46],['perch',18,52],['goldfish',4,60],['minnow',20,66],['carp',28,56],['minnow',40,44],['perch',36,30],['ray',44,60],['minnow',62,58],['ray',74,50],['carp',78,66],['minnow',84,40],
@@ -37,12 +37,39 @@ function Gulls(){const g=[[-67,55,9,24],[-67,55,14,21],[-15,62,10,22],[-10,-3,11
       if(!o.d&&dt&&Math.random()<dt*.06){const f=fish[Math.random()*fish.length|0];if(f&&f.k==='minnow'&&Math.hypot(f.x-x,f.y-y)<18&&W.clear(f.x,f.y)>1.2)o.d={u:0,x:f.x,y:f.y,in:0}}
       if(o.d){const d=o.d;d.u+=dt/3.4;const u=d.u,k=u<.36?(u/.36)**2:Math.max(0,1-(u-.36)/.64),e=k*k*(3-2*k),X=x+(d.x-x)*e,Y=y+(d.y-y)*e;if(u>.36&&!d.in){d.in=1;hit(d.x,d.y)}if(u>=1)o.d=null;out.push({k:'gull',x:X,y:Y,z:z+(SURF+.2-z)*e,a:u<.36?Math.atan2(d.y-y,d.x-x):o.u+o.s*Math.PI/2,f:u<.36?6:Math.floor(t*13)%8});continue}
       out.push({k:'gull',x,y,z,a:o.u+o.s*Math.PI/2,f:gl?6:Math.floor(t*9+o.i*3)%8})}}}}
-function Leaves(W){const L=[];const add=(x,y,i)=>{if(W.clear(x,y)>.3)L.push({x,y,k:h2(i,6)*5|0,r:h2(i,7),vx:0,vy:0})};let i=0;
+/* Leaves. One comes down from the trees of the sky, lies on the water for some minutes, takes water, and goes down to the bottom.
+   m: 0 afloat, 1 falling, 2 going down, 3 on the bottom. n: seconds left of it */
+function Leaves(W){const L=[];const add=(x,y,i)=>{if(W.clear(x,y)>.3)L.push({x,y,hx:x,hy:y,k:h2(i,6)*5|0,r:h2(i,7),vx:0,vy:0,m:0,n:4+h2(i,8)*260,z:SURF,o:{k:'leaf',x:0,y:0,f:0}})};let i=0;
   for(;i<330;i++){const a=h2(i,2)*TAU,r=9+h2(i,3)*20;add(-65+Math.cos(a)*r,53+Math.sin(a)*r*.95,i)}for(;i<520;i++)add(-88+h2(i,2)*54,-74+h2(i,3)*26,i);for(;i<1500;i++)add((h2(i,2)-.5)*178,(h2(i,3)-.5)*142,i);for(;i<2300;i++)add(-182+h2(i,2)*92,-118+h2(i,3)*250,i);for(;i<2700;i++)add(-90+h2(i,2)*80,80+h2(i,3)*60,i);
-  return {L,step(dt,t,x0,x1,y0,y1,rip,boat,out){for(const l of L){if(l.x<x0||l.x>x1||l.y<y0||l.y>y1)continue;let ax=.05*Math.sin(t*.1+l.y*.2)-l.vx*.7+.02,ay=.03*Math.cos(t*.13+l.x*.17)-l.vy*.7;
+  const again=(l,top)=>{l.m=1;l.x=l.hx;l.y=l.hy;l.vx=l.vy=0;l.k=Math.random()*5|0;l.z=SURF+Math.max(9,(top-l.y)*SIN/COS+4)};
+  return {L,step(dt,t,x0,x1,y0,y1,rip,boat,out,air,sunk){for(const l of L){const o=l.o,w=t*.9+l.r*40;if(l.x<x0||l.x>x1||l.y<y0||l.y>y1){if(l.m>1){l.m=0;l.x=l.hx;l.y=l.hy;l.z=SURF;l.n=40+Math.random()*220}continue}
+      if(l.m===1){l.z-=dt*(3.4+1.5*Math.sin(w*2.3));const k=Math.min(1,(l.z-SURF)/5);o.x=l.x+(Math.sin(w*1.15)*1.1-(l.z-SURF)*.16)*k;o.y=l.y+Math.cos(w*.8)*.4*k;o.z=l.z;o.f=l.k*4+((Math.floor(t*4.5+l.r*4)%4)+4)%4;if(l.z<=SURF){l.m=0;l.n=70+Math.random()*230;l.z=SURF;if(rip.length<24)rip.push({x:l.x,y:l.y,age:.05,life:.7,amp:.34})}else{air.push(o);continue}}
+      if(l.m>1){if(l.m===2){l.n+=dt;l.z-=dt*Math.min(1.25,.12+l.n*.16);l.x+=Math.sin(w*1.3)*.35*dt;l.y+=Math.cos(w)*.2*dt;const g=W.floor(l.x,l.y)+.25;if(l.z<=g){l.z=g;l.m=3;l.n=14+Math.random()*30}}else if((l.n-=dt)<0){again(l,y1);continue}
+        o.x=l.x;o.y=l.y;o.z=l.z;o.f=l.k*4+(l.m===3?l.r*4|0:((Math.floor(t*1.5+l.r*4)%4)+4)%4);sunk.push(o);continue}
+      if((l.n-=dt)<0){if(W.clear(l.x,l.y)>.4&&W.floor(l.x,l.y)<SURF-1){l.m=2;l.n=0}else l.n=20}
+      let ax=.05*Math.sin(t*.1+l.y*.2)-l.vx*.7+.02,ay=.03*Math.cos(t*.13+l.x*.17)-l.vy*.7;
       for(const r of rip){const dx=l.x-r.x,dy=l.y-r.y,d=Math.sqrt(dx*dx+dy*dy)+.1;if(Math.abs(d-r.age*2.6)<.7){const k=1.5*r.amp*(1-r.age/r.life);ax+=dx/d*k;ay+=dy/d*k}}
-      if(boat){const dx=l.x-boat.x,dy=l.y-boat.y,c=Math.cos(boat.a),s=Math.sin(boat.a),u=dx*c+dy*s,v=-dx*s+dy*c;if(Math.abs(u)<3&&Math.abs(v)<1.3){const q=(1.3-Math.abs(v))*9*Math.sign(v||1);ax+=-s*q+c*boat.v*.5;ay+=c*q+s*boat.v*.5}}
-      l.vx+=ax*dt;l.vy+=ay*dt;const c=W.clear(l.x,l.y);if(c<.25){const [sx,sy]=W.slope(l.x,l.y);l.vx+=sx*dt*2;l.vy+=sy*dt*2}l.x+=l.vx*dt;l.y+=l.vy*dt;const o=l.o||(l.o={k:'leaf',x:0,y:0,f:0});o.x=l.x;o.y=l.y;o.f=l.k*4+Math.floor(((Math.sin(t*.45+l.r*6.28)+1)/2*1.2+l.r*4))%4;out.push(o)}}}}
+      if(boat){const dx=l.x-boat.x,dy=l.y-boat.y,c=Math.cos(boat.a),s=Math.sin(boat.a),u=dx*c+dy*s,v=-dx*s+dy*c;if(Math.abs(u)<3&&Math.abs(v)<1.3){const q=(1.3-Math.abs(v))*9*Math.sign(v||1);ax+=-s*q+c*boat.v*.5;ay+=c*q+s*boat.v*.5}else if(u<0&&u>-14&&boat.v>1.5){/* the arm of the wake carries it a little outwards */const d=Math.abs(v)-(.3-(u-2.7)*.33);if(Math.abs(d)<.6){const q=boat.v*.22*Math.sign(v)*(1+u/14);ax-=s*q;ay+=c*q}}}
+      l.vx+=ax*dt;l.vy+=ay*dt;const c=W.clear(l.x,l.y);if(c<.25){const [sx,sy]=W.slope(l.x,l.y);l.vx+=sx*dt*2;l.vy+=sy*dt*2}l.x+=l.vx*dt;l.y+=l.vy*dt;o.x=l.x;o.y=l.y;o.z=undefined;o.f=l.k*4+Math.floor(((Math.sin(t*.45+l.r*6.28)+1)/2*1.2+l.r*4))%4;out.push(o)}}}}
+/* What moves over the water leaves a V behind it: from the bow two arms run outwards, always at the same angle however fast it goes,
+   behind the stern the water is churned white, and where a blade was pulled through a short curved streak stays. All of it lies where it was made, and breaks up.
+   bow, stern: how far they are from the middle; size: 1 for the boat */
+function Wake(bow,stern,size=1){const T=[],U=[];let id=0,X=0,Y=0,C=1,S=0,V=0;const LIFE=5.2*Math.sqrt(size),
+  side=p=>.12*size+p.q,force=p=>Math.min(1.25,Math.max(0,(p.v-.9)/3.6))*Math.exp(-p.t/(2.3*Math.sqrt(size)))*Math.max(0,1-p.t/LIFE);
+  const now={q:0,x:0,y:0,c:1,s:0,v:0,t:0,i:0,cut:0};
+  return {T,U,step(dt,x,y,a,v,on){/* the arms open by the way it makes: a straight V at any speed. When it stops they run on a little */const go=on?Math.max(0,v):0;for(const p of T){p.t+=dt;p.q+=dt*.37*Math.max(go,p.v*.5*Math.exp(-p.t/1.4))*Math.max(.25,1-p.q/16)}while(T.length&&T[0].t>LIFE)T.shift();for(let i=U.length;i--;){U[i].t+=dt;if(U[i].t>U[i].l)U.splice(i,1)}C=Math.cos(a);S=Math.sin(a);X=x;Y=y;V=on?v:0;
+      const bx=x+C*bow,by=y+S*bow,q=T[T.length-1],d=q?Math.hypot(q.x-bx,q.y-by):9;if(on&&v>.9&&d>.42*size)T.push({x:bx,y:by,c:C,s:S,v,q:0,t:0,i:++id,cut:d>2.5});now.x=bx;now.y=by;now.c=C;now.s=S;now.v=v;now.i=id+1;now.cut=!on||v<=.9||d>2.5},
+    pull(x,y,e,k){U.push({x,y,c:C,s:S,e,k,t:0,l:1.5+1.9*k,i:++id})},
+    /* the swell: runs of points along each arm, with the way out and the strength */
+    arms(f){const n=T.length;if(n<2)return;for(const e of[-1,1]){let run=[];for(let i=0;i<=n;i++){const p=i<n?T[i]:now;if(p.cut){if(run.length>1)f(run);run=[];if(i===n)break}const q=side(p)*e;run.push([p.x-p.s*q,p.y+p.c*q,-p.s*e,p.c*e,force(p),(.42+.17*p.t)*Math.sqrt(size),p.i])}if(run.length>1)f(run)}},
+    /* the foam, point by point */
+    foam(dot){const n=T.length;for(let i=0;i<n;i++){const p=T[i],o=i<n-1?T[i+1]:now,k=force(p);
+        if(k>.05&&!o.cut)for(const e of[-1,1]){const a=side(p)*e,b=side(o)*e,x=p.x-p.s*a,y=p.y+p.c*a,dx=o.x-o.s*b-x,dy=o.y+o.c*b-y,m=Math.min(40,Math.ceil(Math.hypot(dx,dy)*SC)),r=h2(p.i*1.7,e+11);
+          for(let j=0;j<m;j++){const d=r*.6+h2(p.i*3.1+(j>>1),e+7)*.4;if(d>k*1.45+.06)continue;const u=j/m,X=x+dx*u,Y=y+dy*u,z=Math.min(4,1+Math.floor((k*1.6-d)*3.4));for(let q=0;q<z;q++)dot(X+p.s*e*q*.08,Y-p.c*e*q*.085,q<z-1||z===1&&k>.2?59:53)}
+          /* slanting tails that peel off to the inside */if(p.i%2===0&&k>.16)for(let j=0,m=8+k*14;j<m;j++){const u=j/m;if(h2(p.i*2.3+(j>>1),e+31)<u*.75)continue;const s=.1+u*(.45+p.t*.2),l=u*(.75+p.t*.35);dot(x+p.s*e*s-p.c*l,y-p.c*e*s-p.s*l,u<.4&&k>.35?59:53)}}
+        const kk=Math.min(1.3,p.v/6),lx=p.x-p.c*(bow+stern),ly=p.y-p.s*(bow+stern);/* the stern gets there later than the bow */const late=p.t-(bow+stern)/Math.max(1.5,p.v);if(late>0&&size>.5)for(let j=0;j<20;j++){const h=h2(p.i,j+20),l=.4+h*h*3.2*kk;if(late>l)continue;const q=(h2(p.i,j+40)-.5)*(1.05+late*.42),g=(h2(p.i,j+60)-.5)*.6,x=p.x+p.c*g-p.s*q,y=p.y+p.s*g+p.c*q,c=late<l*.55?59:53;dot(x,y,c);if(h>.25)dot(x-p.c*.077,y-p.s*.077,c);if(h>.5){dot(x-p.c*.154,y-p.s*.154,c);dot(x-p.s*.08,y+p.c*.08,53)}}}
+      for(const p of U){const u=p.t/p.l,g=1+p.t*.22;for(let m=0;m<2;m++)for(let j=0;j<17;j++){const v=j/16,r=h2(p.i*7+(j>>1),m+3)*.7+h2(p.i*5+j,m)*.3;if(r>1.08-u*1.05||(m&&(v<.2||v>.85)))continue;const a=(.45-v)*1.45*g*(.7+p.k*.35),b=p.e*((v*v*.62-.12)*g+m*.2);dot(p.x+p.c*a-p.s*b,p.y+p.s*a+p.c*b,u<.42?59:53)}
+        if(p.t<.9)for(let j=0;j<12;j++){const r=h2(p.i,j);if(r<p.t/.9)continue;const a=(h2(p.i+j,2)-.5)*1.1,b=(h2(p.i+j,5)-.5)*.6;dot(p.x+p.c*a-p.s*b,p.y+p.s*a+p.c*b,59)}}}}}
 /* The marsh. Each kind minds the others: frogs answer each other and fall silent for the boat, herons hunt frogs, frogs and swallows hunt
    fireflies, fireflies blink in step and come to a quiet lantern, otters follow the fox and sometimes know where things are. */
 function Wild(W,D,api){
@@ -108,5 +135,5 @@ function Wild(W,D,api){
         ax+=Math.cos(t*1.1+f.i*2)*.7;ay+=Math.sin(t*1.3+f.i*3)*.7;turn(f,Math.atan2(ay,ax),dt*2.6);f.x+=Math.cos(f.a)*f.v*dt;f.y+=Math.sin(f.a)*f.v*dt;
         if(f.sk<=0&&R()<dt*.09&&W.clear(f.x+Math.cos(f.a)*4,f.y+Math.sin(f.a)*4)>2)f.sk=1.5;f.sk-=dt;const low=f.sk>0&&W.clear(f.x,f.y)>.8;f.z+=((low?SURF+.35:17.5+f.i*.5+Math.sin(t*.8+f.i)*1.4)-f.z)*Math.min(1,dt*(low?4:1.6));if(low&&f.z<SURF+.8&&R()<dt*9)api.ring(f.x,f.y,.4);if(R()<dt*.02)api.chirp(Math.max(0,1-m/50));
         if(see(f))air.push({k:'swallow',x:f.x,y:f.y,z:f.z,a:f.a,f:low||Math.sin(t*2+f.i*2)>.55?1:Math.floor(t*11+f.i)%3})}}else at=null}}}}
-G.Life={Fish,Ducks,Gulls,Leaves,Wild,wrap};
+G.Life={Fish,Ducks,Gulls,Leaves,Wake,Wild,wrap};
 })(window);

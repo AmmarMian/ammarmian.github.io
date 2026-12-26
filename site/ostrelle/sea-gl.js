@@ -55,6 +55,9 @@ z+=256;o=vec4(q,l,z&255,z>>8)/255.;gl_FragDepth=1.-float(z+((k&8)==8?0:4))/1023.
 ring:[`uniform vec2 uS;layout(location=0) in vec4 aR;flat out vec4 K;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;float r=aR.z+4.;K=aR;gl_Position=vec4((aR.xy+c*(vec2(r,r*SIN)+1.))/uS*2.-1.,0,1);}`,
 `flat in vec4 K;out vec4 o;void main(){vec2 v=(floor(gl_FragCoord.xy)-K.xy)/vec2(1,SIN);float R=K.z,d2=dot(v,v),i=max(0.,R-26.);if(d2>(R+4.)*(R+4.)||d2<i*i)discard;float d=sqrt(d2)+.01,e=d-R,f=K.w*exp(-abs(e+8.)/9.)*1.6,s=sin(e*.72),q=f*cos(e*.72)*2.2;bool c=s>.9&&f>.62&&(-v.x-v.y*1.2)/d>-.25;
 o=vec4(f*s+(!c&&s>.8&&f>.35?.8:0.),floor(q*v/d+.5),c?1.:0.);}`],
+/* the arms of a wake: a ridge that rises to the outside and a hollow behind it, combed slantwise, laid over the rings. aA: place, across, strength; aB: way out, distance along */
+wake:[`uniform vec2 uS;layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;out vec4 K;out vec2 N;void main(){K=vec4(aA.z,aA.w,aB.z,0);N=aB.xy;gl_Position=vec4(aA.xy/uS*2.-1.,0,1);}`,
+`in vec4 K;in vec2 N;out vec4 o;void main(){float u=K.x,c=.72+.28*sin(K.z*2.6+u*2.4),a=min(1.25,K.y*2.4)*c,e=smoothstep(1.,.75,abs(u)),h=(1.7*exp(-pow((u-.25)*3.6,2.))-1.25*exp(-pow((u+.42)*3.2,2.)))*a*e;o=vec4(h,floor(N*h*1.3+.5),0.);}`],
 /* the surface, seen through */
 sea:[FULL,BAY+`uniform sampler2D uMap,uDer,uBed,uSurf,uRing,uRef,uLut,uPal;uniform ivec2 uV,uS,uW;uniform int uS1,uLN;uniform vec2 uFm;uniform float uN;uniform vec4 uLens;uniform vec3 uLi[6];uniform bool uRg;out vec4 o;
 float glow(vec2 p,float b){float m=9.;for(int i=0;i<uLN;i++)m=min(m,length((p-uLi[i].xy)/vec2(1,SIN))/SC/uLi[i].z+b*.24);return m;}
@@ -101,7 +104,7 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
   const loc=(o,n)=>o[n]!==undefined?o[n]:o[n]=gl.getUniformLocation(o.p,n);
   for(const k in pr){const {p}=pr[k];if(!gl.getProgramParameter(p,gl.LINK_STATUS)){if(gl.isContextLost())return null;const m=gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join(' ')+gl.getProgramInfoLog(p);console.warn('sea-gl',k,m);return null}gl.useProgram(p);for(const n of NAMES){const l=gl.getUniformLocation(p,n);if(l)gl.uniform1i(l,unit(n))}const l=gl.getUniformLocation(p,'uTH');if(l)gl.uniform1iv(l,LIT)}
   const use=k=>{gl.useProgram(pr[k].p);return pr[k]};
-  const none=gl.createVertexArray(),vq=gl.createVertexArray(),vb=gl.createVertexArray(),vm=gl.createVertexArray(),bq=gl.createBuffer(),bb=gl.createBuffer(),bm=gl.createBuffer();
+  const none=gl.createVertexArray(),vq=gl.createVertexArray(),vb=gl.createVertexArray(),vm=gl.createVertexArray(),bq=gl.createBuffer(),bb=gl.createBuffer(),bm=gl.createBuffer(),vw=gl.createVertexArray(),bw=gl.createBuffer();gl.bindVertexArray(vw);gl.bindBuffer(gl.ARRAY_BUFFER,bw);for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16)}
   for(const [v,b,n] of [[vq,bq,3],[vb,bb,3],[vm,bm,2]]){gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);for(let i=0;i<n;i++){gl.enableVertexAttribArray(i);if(v!==vm)gl.vertexAttribDivisor(i,1)}if(v===vb)for(let i=0;i<3;i++)gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,i*16);if(v===vm)for(let i=0;i<2;i++)gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)}
   const WD=blades(D,wp);let most=0;for(const a of WD.values())for(let i=0;i<a.length;i+=BL)most=Math.max(most,a[i+7]);
   let w=0,h=0,K=0,fShot=null,fBed,fSurf,fRing,dep=null,net=-1,ringed=true,rel=[];const lit=[];
@@ -120,7 +123,7 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
   function evict(x,y,w,h){if(!here.delete(x+','+y))return;for(const f of [fMap,fDer]){on(f);gl.clearColor(f===fMap?D.blank[0]/255:8/255,f===fMap?D.blank[1]/255:0,0,0);cut(x,y,x+w,y+h,()=>gl.clear(gl.COLOR_BUFFER_BIT))}off()}
   let laid=0;function lay(n){laid=n;if(!n)return;const [mx,my]=D.mos;on(fMap);gl.colorMask(true,false,false,false);const o=use('lay');gl.uniform1i(loc(o,'uN'),n);for(const [x,y,a,b] of here.values()){const e=Math.max(x,mx),f=Math.max(y,my),g=Math.min(a,mx+mosaic.width),h=Math.min(b,my+mosaic.height);if(g>e&&h>f)cut(e,f,g,h,(p,q)=>{gl.uniform2i(loc(o,'uO'),mx-p,my-q);gl.drawArrays(gl.TRIANGLES,0,3)})}gl.colorMask(true,true,true,true);off()}
   // what each frame sends
-  let Q=new Float32Array(10*512),qn=0,B=new Float32Array(12*1024);const M=new Int16Array(8*6000);
+  let V=new Float32Array(8*1024),Q=new Float32Array(10*512),qn=0,B=new Float32Array(12*1024);const M=new Int16Array(8*6000);
   const add=(a,b,c,d,e,f,g,i,j,k)=>{if((qn+1)*10>Q.length){const q=new Float32Array(Q.length*2);q.set(Q);Q=q}const o=qn++*10;Q[o]=a;Q[o+1]=b;Q[o+2]=c;Q[o+3]=d;Q[o+4]=e;Q[o+5]=f;Q[o+6]=g;Q[o+7]=i;Q[o+8]=j;Q[o+9]=k};
   const quads=(a,b)=>{if(b<=a)return;const o=a*40;gl.vertexAttribPointer(0,4,gl.FLOAT,false,40,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,40,o+16);gl.vertexAttribPointer(2,2,gl.FLOAT,false,40,o+32);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,b-a)};
   function render(st){
@@ -131,13 +134,14 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     for(const o of st.top)if(place(D,wp,o,vx,vy,w,h))cast(o,o.sx,o.sy,o.z?o.z+.4:SURF,o.k==='leaf'||o.k==='lily'?1:0);
     for(const o of st.swim)if(place(D,wp,o,vx,vy,w,h))cast(o,o.sx,o.sy,o.z,0);
     for(const o of st.items)place(D,wp,o,vx,vy,w,h);
-    for(const o of st.air){place(D,wp,o,vx,vy,w,h);const [a,b]=wp(o.x+5,o.y-4,SURF);if(a-vx>-60&&a-vx<w+60&&b-vy>-60&&b-vy<h+60)cast(o,a-vx-S[o.k].w/2,b-vy-S[o.k].h/2,SURF,1)}
+    for(const o of st.air){place(D,wp,o,vx,vy,w,h);const [a,b]=wp(o.x+(o.k==='leaf'?(o.z-SURF)*.3:5),o.y-(o.k==='leaf'?(o.z-SURF)*.24:4),SURF);if(a-vx>-60&&a-vx<w+60&&b-vy>-60&&b-vy<h+60)cast(o,a-vx-S[o.k].w/2,b-vy-S[o.k].h/2,SURF,1)}
     const q1=qn;st.top.sort(order);for(const o of st.top)if(o.on)add(o.sx,o.sy,S[o.k].w,S[o.k].h,o.ox,o.oy,0,0,(o.s??o.y)*SIN*SC,flat(o)?1:o.s!=null?2:0);
     const q2=qn;for(const o of st.items)if(o.on)add(o.sx,o.sy,S[o.k].w,S[o.k].h,o.ox,o.oy,8,0,Math.round((o.z+12.25)*8)+6,Math.max(1,Math.min(6,Math.round(lv(SURF-o.z)*.7))));
     const q3=qn;st.swim.sort((a,b)=>a.z-b.z);for(const o of st.swim)if(o.on)add(o.sx,o.sy,S[o.k].w,S[o.k].h,o.ox,o.oy,(o.flash?1:0)|2|(o.k==='swim'?4:0),(o.z+12)*2|0,Math.round((o.z+12)*8),o.k==='swim'?(o.z>11?0:1):Math.max(1,Math.min(5,Math.round(lv(SURF-o.z)*.62))));
     const q4=qn;for(const o of st.air)if(o.on)add(o.sx,o.sy,S[o.k].w,S[o.k].h,o.ox,o.oy,0,0,0,0);
     const q5=qn;for(const r of st.rip){const [a,b]=wp(r.x,r.y,SURF),R=r.age*2.6*SC,A=(r.amp||1)*Math.max(0,1-r.age/(r.life||2.6));if(A>.05&&a-vx>-R-20&&a-vx<w+R+20&&b-vy>-R-20&&b-vy<h+R+20)add(a-vx,b-vy,R,A,0,0,0,0,0,0)}
-    const q6=qn;let bn=0;
+    const q6=qn;let bn=0,wn=0;const runs=[];
+    for(const W of st.wakes||[])W.arms(run=>{const from=wn;for(const [x,y,nx,ny,k,wd,al] of run){if((wn+2)*8>V.length){const q=new Float32Array(V.length*2);q.set(V);V=q}const [a,b]=wp(x,y,SURF);for(const u of[-1,1]){const o=wn++*8;V[o]=a-vx+nx*wd*u*SC;V[o+1]=b-vy-ny*wd*u*SC*SIN;V[o+2]=u;V[o+3]=k;V[o+4]=nx;V[o+5]=-ny*SIN;V[o+6]=al;V[o+7]=0}}runs.push([from,wn-from])});
     for(let ky=(vy-10)>>7;ky<=(vy+h+40)>>7;ky++)for(let kx=(vx-20)>>7;kx<=(vx+w+20)>>7;kx++){const a=kx<0||ky<0?null:WD.get(kx+ky*64);if(!a)continue;for(let i=0;i<a.length;i+=BL){const X=a[i]-vx,Y=a[i+1]-vy;if(X<-24||Y<-13||X>w+24||Y>h+43)continue;if((bn+1)*12>B.length){const q=new Float32Array(B.length*2);q.set(B);B=q}const o=bn++*12;B[o]=X;B[o+1]=Y;for(let q=2;q<11;q++)B[o+q]=a[i+q];B[o+11]=st.lens?push(st.lens,a[i+11],a[i+12]):0}}
     const [m1,m2]=marks(D,wp,st,w,h,M);
     gl.bindBuffer(gl.ARRAY_BUFFER,bq);gl.bufferData(gl.ARRAY_BUFFER,Q,gl.STREAM_DRAW,0,Math.max(10,qn*10));if(bn){gl.bindBuffer(gl.ARRAY_BUFFER,bb);gl.bufferData(gl.ARRAY_BUFFER,B,gl.STREAM_DRAW,0,bn*12)}if(m2){gl.bindBuffer(gl.ARRAY_BUFFER,bm);gl.bufferData(gl.ARRAY_BUFFER,M,gl.STREAM_DRAW,0,m2*8)}gl.bindBuffer(gl.ARRAY_BUFFER,bq);
@@ -148,7 +152,7 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.bindFramebuffer(gl.FRAMEBUFFER,fSurf);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindVertexArray(vq);
     if(q1){quad('shadow',21,25,1);gl.colorMask(true,false,false,false);quads(0,q1)}if(q2>q1){const o=quad('top',0,0,1);gl.uniform1f(loc(o,'uH'),D.H);gl.colorMask(false,true,false,false);quads(q1,q2)}gl.colorMask(true,true,true,true);
     // 4. rings
-    if(q6>q5||ringed){gl.bindFramebuffer(gl.FRAMEBUFFER,fRing);gl.clear(gl.COLOR_BUFFER_BIT);if(q6>q5){const o=use('ring');gl.uniform2f(loc(o,'uS'),w,h);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE);quads(q5,q6);gl.disable(gl.BLEND)}ringed=q6>q5}
+    if(q6>q5||wn||ringed){gl.bindFramebuffer(gl.FRAMEBUFFER,fRing);gl.clear(gl.COLOR_BUFFER_BIT);if(q6>q5){const o=use('ring');gl.uniform2f(loc(o,'uS'),w,h);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE);quads(q5,q6);gl.disable(gl.BLEND)}if(wn){gl.bindVertexArray(vw);gl.bindBuffer(gl.ARRAY_BUFFER,bw);gl.bufferData(gl.ARRAY_BUFFER,V,gl.STREAM_DRAW,0,wn*8);const o=use('wake');gl.uniform2f(loc(o,'uS'),w,h);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE);for(const [a,n] of runs)gl.drawArrays(gl.TRIANGLE_STRIP,a,n);gl.disable(gl.BLEND);gl.bindVertexArray(vq);gl.bindBuffer(gl.ARRAY_BUFFER,bq)}ringed=q6>q5||wn>0}
     // 5. the bed, its weeds, who swims there
     gl.bindFramebuffer(gl.FRAMEBUFFER,fBed);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(none);let o=use('bed');view(o);gl.uniform1i(loc(o,'uDim'),n>.5?46:0);gl.drawArrays(gl.TRIANGLES,0,3);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);

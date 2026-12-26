@@ -36,7 +36,7 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
     for(const o of st.top)if(place(D,wp,o,vx,vy,w,h))shadow(S[o.k],o.ox,o.oy,o.sx,o.sy,o.z?o.z+.4:SURF,flat(o));
     for(const o of st.swim)if(place(D,wp,o,vx,vy,w,h))shadow(S[o.k],o.ox,o.oy,o.sx,o.sy,o.z,false);
     for(const o of st.items)place(D,wp,o,vx,vy,w,h);
-    for(const o of st.air){place(D,wp,o,vx,vy,w,h);const [a,b]=wp(o.x+5,o.y-4,SURF);if(a-vx>-60&&a-vx<w+60&&b-vy>-60&&b-vy<h+60)shadow(S[o.k],o.ox,o.oy,a-vx-S[o.k].w/2,b-vy-S[o.k].h/2,SURF,true)}
+    for(const o of st.air){place(D,wp,o,vx,vy,w,h);const [a,b]=wp(o.x+(o.k==='leaf'?(o.z-SURF)*.3:5),o.y-(o.k==='leaf'?(o.z-SURF)*.24:4),SURF);if(a-vx>-60&&a-vx<w+60&&b-vy>-60&&b-vy<h+60)shadow(S[o.k],o.ox,o.oy,a-vx-S[o.k].w/2,b-vy-S[o.k].h/2,SURF,true)}
     // light on the bed
     const cau=netAt(Math.floor(((t/P*3)%1+1)%1*CT)%CT),dim=n>.5?46:0;
     for(let y=0,i=0;y<h;y++){const Y=vy+y;let m=Y*W+vx;for(let x=0;x<w;x++,i++,m++){if(!(fl[m]&1))continue;const c=col[i],s=M6[c];
