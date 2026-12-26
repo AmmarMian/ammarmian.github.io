@@ -32,7 +32,7 @@ class Fox:
     def at(s,p,spin=0,lift=0):
         M=T((0,0,s.z),(0,0,s.a),s.sc)@T((0,0,lift),(0,spin,0));return project((M@np.array([*p,1.]))[:3],s.fr)
     def head(s,p,step,spin=0,lift=0,flip=0,dy=0,**k):
-        im,cx=foxhead.draw(step,**k);im=im[::-1] if flip else im;x,y=s.at(p,spin,lift);h,w=im.shape;X=int(round(x-cx-.5));Y=int(round(y-h/2+dy))
+        im,cx=foxhead.draw(step,**k);im=im[::-1] if flip else im;x,y=s.at(p,spin,lift);h,w=im.shape;X=int(round(x-cx-.5));Y=int(round(y-min(h,16)/2+dy))
         for j in range(h):
             for i in range(w):
                 if im[j,i] and 0<=Y+j<s.h and 0<=X+i<s.w:s.out[Y+j,X+i]=im[j,i]
@@ -61,7 +61,8 @@ def f_fox(k,fr):
     else:A=((.5,.24,.6),(.5,-.24,.6));dy=1
     S=F.scene(lean,lift);body(S,A,tail,legs,1 if 17<=fr<=19 else .3 if fr<8 or fr==15 else 0)
     if fr==23:S.box((.66,0,.66),(.2,.34,.03),rot=(0,-30,0),mat='page')
-    F.layer(S);F.head((.1,0,1.42),turn(F.a,yaw),lean,lift,dy=dy,**look)
+    # he looks where the boat goes; only when he is glad, waves or holds his breath does he look at us
+    ahead=fr<12 or fr==23;F.layer(S);F.head((.1,0,1.42),turn(F.a,yaw,0 if ahead else 38),lean,lift,dy=dy,ahead=ahead,**look)
     return F.out
 def trail(s,w=0):
     """the cape in the water, floating behind the shoulders"""
@@ -83,24 +84,24 @@ def f_swim(k,fr):
         long(S,p,.22*q,[None if both or g==e else free(g) for g in(1,-1)],fin=fin)
         for g in(1,-1):
             if both or g==e:S.new().bone((.32,.26*g,0),(.6,.44*g,-.04),.13,.12,mat='coat').bone((.6,.44*g,-.04),(1.05,.16*g,-.04),.12,.1,mat='coat')
-        F.layer(S);F.head((.98,0,.16),turn(F.a),puff=1,pinch=2 if both else e,dy=round(.6*q));return F.out
+        F.layer(S);F.head((.98,0,.16),turn(F.a,0,0),puff=1,pinch=2 if both else e,dy=round(.6*q),ahead=1);return F.out
     # head over heels with something found: he curls up, goes round, and opens again. Never a face on its side: turned over, it is a face upside down
-    j=fr-16;t=j*60;S=F.scene(t,.1);curl=j in(1,2,3,4);v=turn(F.a)
+    j=fr-16;t=j*60;S=F.scene(t,.1);curl=j in(1,2,3,4);v=turn(F.a,0,0)
     if curl:
         S.new().ell((0,0,0),(.42,.33,.4),mat='cape');S.new().bone((-.35,0,-.05),(-.62,0,-.42),.17,.26,mat='fur').bone((-.62,0,-.42),(-.4,0,-.8),.26,.13,mat='cream',op='su',k=.08)
         for e in(-1,1):S.new().bone((.1,.24*e,-.2),(.42,.24*e,-.45),.12,.1,mat='coat').ball((.45,.24*e,-.45),.11,mat='paw')
         S.ball((.62,0,-.3),.16,mat='glow');F.layer(S);F.head((.6,0,.12),v if j in(1,4) else (8 if abs(v)<5 else 0),t,.1,flip=j in(2,3),puff=1,pinch=1 if j in(1,4) else 0)
-    else:long(S,0,.15,(None,(1.05,-.45,.2)));S.ball((1.2,-.5,.3),.16,mat='glow');F.layer(S);F.head((.98,0,.16),v,t,.1,puff=1,pinch=1)
+    else:long(S,0,.15,(None,(1.05,-.45,.2)));S.ball((1.2,-.5,.3),.16,mat='glow');F.layer(S);F.head((.98,0,.16),v,t,.1,puff=1,pinch=1,ahead=1)
     return F.out
 def f_surf(k,fr):
     F=Fox(k,16,44,42,54,.8,0);p=fr/4*6.283;S=F.scene();S.new().ell((-.3,0,.02),(.45,.34,.16),mat='cape').bone((-.7,.05*math.sin(p),.05),(-1.0,.12*math.sin(p),.1),.16,.25,mat='fur').bone((-1.0,.12*math.sin(p),.1),(-1.35,.25*math.sin(p-.6),.1),.25,.1,mat='cream',op='su',k=.08)
     for e in(1,-1):m=(.55+.28*math.cos(p+(e>0)*3.14),.5*e,.02);S.new().bone((.0,.24*e,0),m,.11,.11,mat='coat').ball(m,.12,mat='paw')
-    S.torus((.18,0,.05),.25,.1,mat='scarf').bone((.05,.22,.1),(-.5,.42,.08),.09,.07,mat='scarf');F.layer(S);F.head((.34,0,.4),turn(F.a),dy=fr%2);return F.out
+    S.torus((.18,0,.05),.25,.1,mat='scarf').bone((.05,.22,.1),(-.5,.42,.08),.09,.07,mat='scarf');F.layer(S);F.head((.34,0,.4),turn(F.a,0,0),dy=fr%2,ahead=1);return F.out
 def f_leap(k,fr):
     F=Fox(k,16,54,54,54,.8,0);t=[-24,-10,12,34,50][fr];S=F.scene(t,.1);S.new().ell((-.1,0,0),(.5,.3,.27),mat='fur').ell((.1,0,0),(.5,.32,.29),mat='coat',op='su',k=.03);S.new().bone((-.5,0,.02),(-.95,0,.12),.16,.27,mat='fur').bone((-.95,0,.12),(-1.4,0,.24),.27,.1,mat='cream',op='su',k=.08);S.torus((.48,0,.05),.24,.12,rot=(0,90,0),mat='scarf').bone((.4,.2,.2),(-.3,.42,.5),.09,.07,mat='scarf');trail(S)
     for e in(1,-1):
         m=(.7,.3,-.1) if e>0 else (-.1,-.62,.12);S.new().bone((.3,.24*e,0),m,.13,.11,mat='coat').ball(m,.12,mat='paw');S.new().bone((-.45,.2*e,-.03),(-1.0,.24*e,-.05),.14,.11,mat='fur').ball((-1.05,.24*e,-.05),.11,mat='paw')
-    F.layer(S);F.head((.96,0,.14),turn(F.a),t,.1,puff=1,pinch=1,eyes='shut');return F.out
+    F.layer(S);F.head((.96,0,.14),turn(F.a,0,0),t,.1,puff=1,pinch=1,eyes='shut',ahead=1);return F.out
 def f_boat(s,a,k,fr):
     # built of rings of planks: pointed bow, square stern
     n=15;L=2.55;pr=lambda t:(.98*(1-max(0,t)**2.6)*(1-.22*max(0,-t)**2),.52+.16*max(0,t)**2+.06*max(0,-t)**2)

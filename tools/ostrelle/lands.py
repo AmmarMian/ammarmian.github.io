@@ -45,12 +45,12 @@ def ground(x,y):
         fen=np.interp(n,[.2,.40,.475,.515,.56,.8],[4.6,6.2,9.6,12.9,13.6,14.9])+.7*(n2-.5);fen=lerp(np.minimum(fen,4.2+1.6*n2),fen,ss(5.5,9,cut));fen=np.where(cut<5,np.minimum(fen,lerp(lerp(-7.5,1.2,ss(-91,-118,x)),4,ss(2.4,5,cut))+1.2*n2),fen)
         for c in(np.where(y>38,np.abs(x+146-11*np.sin(y*.07)),99),np.where(x>-150,np.abs(y-99-6*np.sin(x*.09)),99),np.where(y<-34,np.abs(x+127-10*np.sin(y*.075)),99),np.where(x<-120,np.abs(y+79-5*np.sin(x*.11)),99)):
             c=c+3*(n2-.5);fen=lerp(np.minimum(fen,5.6+1.4*n2),fen,ss(4.6,7.6,c))   # the ways a boat can take
-        rc=np.hypot((x-CH[0])/1.0,(y-CH[1]+1)/1.35);ro=rc+3.5*(n2-.5);fen=lerp(fen,5.4+1.2*n2,ss(33,28,ro)*ss(15,19,ro));fen=np.where(ro<19,lerp(5.6,13.7+.5*n2,ss(18.4,15.6,ro)),fen)   # a moat, and the church's island in it
+        rc=(np.abs(x-CH[0])**3.2+(np.abs(y-CH[1]+1)/1.35)**3.2)**(1/3.2);ro=rc+3.5*(n2-.5);fen=lerp(fen,5.4+1.2*n2,ss(33,28,ro)*ss(15,19,ro));fen=np.where(ro<19,lerp(5.6,13.7+.5*n2,ss(18.4,15.6,ro)),fen)   # a moat, and the church's island in it
         for px,py,pr in POOLS:
             p=np.hypot(x-px,y-py);fen=lerp(np.minimum(fen,6),fen,ss(pr-2,pr+1.5,p+2*(n2-.5)))
         h=lerp(h,fen,a);m=np.where((a>.12)&(m!=ROCK),np.where(h>12.75,TURF,MUD),m)
-        t=np.maximum(np.abs(x-CH[0])/11.4,(np.abs(y-CH[1])/17.4));i=np.clip(np.floor((1.16-t)/.045),0,4);k=t<1.16;h=np.where(k,np.maximum(h,13.1+i*.42),h);m=np.where(k,STEP,m)
-        a=(np.abs(x-CH[0])<3.6)&(y<CH[1]-17)&(y>CH[1]-28);t=14.6-np.floor((CH[1]-18.5-y)/.62)*.62;k=a&(t>5.);h=np.where(k,np.maximum(np.minimum(h,13),t),h);m=np.where(k,STEP,m)
+        t=np.maximum(np.abs(x-CH[0])/11.4,(np.abs(y-CH[1])/17.4));i=np.clip(np.floor((1.16-t)/.045),0,4);k=t<1.16;h=np.where(k,13.1+i*.42,h);m=np.where(k,STEP,m)
+        a=(np.abs(x-CH[0])<3.6)&(y<CH[1]-17)&(y>CH[1]-28);t=14.6-np.floor((CH[1]-18.5-y)/.62)*.62;k=a&(t>5.);h=np.where(k,t,h);m=np.where(k,STEP,m)   # nothing of the island may come up through them
     # ---- the Low Quarter: streets on the sea floor, and the theatre dug out of it
     if not far(44,190,-120,66):
         s2=np.abs(y-np.interp(x,[44,60,95,140],[-112,-112,-92,-84])-1.5*np.sin(x*.1))<2.9;road=(s2&(x>50)&(x<142))|(np.abs(y-3+1.2*np.sin(x*.05))<3.3)&(x>84)&(x<113)|(np.abs(x-PIT[0])<3.6)&(y<-14)&(y>-86)|(np.abs(y+27)<2.6)&(x>104)&(x<178)
@@ -80,7 +80,8 @@ SONG=[(-160.5,20),(-117.5,20),(-139,47.5),(-128,-11.5)]     # west, east, north,
 # ---- what stands on it
 def mats(s):
     M=s.mat;M('stone','ruin',pat=brick(.95,.5,mortar=.1,var=.4),over=[('moss',moss_top(.5,.5,.8)),('stone',patches(.25,1.1,4))]);M('plain','ruin',pat=mottle(.45,.35),over=[('moss',moss_top(.5,.52,.9,2)),('stone',patches(.3,.9,5))]);M('old','stone',pat=brick(1.1,.55,mortar=.1,var=.5),over=[('moss',moss_top(.3,.66,1.0,6)),('ruin',patches(.35,1.2,7))]);M('idol','stone',pat=mottle(.3,.3),over=[('moss',moss_top(.4,.55,.6,9))])
-    M('church','paper',lo=0,hi=4,pat=brick(1.15,.62,mortar=.08,var=.35),over=[('moss',grime(2.6,13.6,3)),('ruin',patches(.42,1.5,7))]);M('trim','paper',lo=1,hi=5,over=[('moss',moss_top(.5,.42,.8,5))]);M('slate','sky',lo=0,hi=3,pat=shingle(.6,.5),over=[('moss',moss_top(.2,.40,1.7,8)),('stone',patches(.35,1.3,2))]);M('lead','sea',lo=0,hi=4,pat=stripes(.42,'x',-1),over=[('moss',patches(.25,.9,4))])
+    tall=lambda f:lambda lp,n,wp:f(lp,n,wp*np.array([1,1,COS]));M('church','paper',lo=0,hi=4,bias=.1,pat=brick(.95,1.05,mortar=.07,var=.3),over=[('moss',grime(2.2,13.6,3)),('ruin',tall(patches(.2,1.5,7)),1)])   # a wall is seen at a steep angle: what should look round on it is made taller
+    M('trim','paper',lo=1,hi=5,over=[('moss',moss_top(.5,.42,.8,5))]);M('slate','sky',lo=0,hi=3,pat=shingle(.6,.5),over=[('moss',moss_top(.2,.40,1.7,8)),('stone',patches(.35,1.3,2))]);M('lead','sea',lo=0,hi=4,pat=stripes(.42,'x',-1),over=[('moss',patches(.25,.9,4))])
     M('dark','night',hi=1);M('bark','wood',hi=4,pat=stripes(.23,'x',-1),over=[('moss',moss_top(.2,.5,.6,3))]);M('dead','stone',lo=1,hi=4,pat=stripes(.2,'x',-1));M('stem','moss',hi=3);M('iron','pine',hi=5,over=[('wood',patches(.35,.6,8))]);M('pane','sky',lo=1,hi=4);M('cap','arcane',lo=1,spec=.12);M('foot','paper',hi=4);M('glow','arcane',emit=5);M('gl_r','rose',emit=4);M('gl_g','gold',emit=4);M('gl_b','sky',emit=4);M('gl_v','arcane',emit=4)
     M('post','night',hi=2);M('lamp','gold',emit=4);M('gild','gold',hi=5,over=[('moss',patches(.2,.4,2))]);M('wood','wood',hi=5,pat=planks(.32,'x'),over=[('moss',moss_top(.5,.4,.7,4))]);M('beam','wood',hi=4);M('thatch','ruin',lo=1,hi=5,pat=stripes(.2,'x',-1),over=[('moss',moss_top(.2,.45,.9,6))]);M('wall','paper',lo=0,hi=4,pat=mottle(.5,.3),over=[('moss',patches(.3,.8,3)),('ruin',patches(.3,.6,9))])
     M('tiles','stone',lo=0,hi=4,pat=shingle(.42,.36),over=[('moss',moss_top(.2,.45,1.1,4))]);M('roofr','fox',lo=0,hi=3,pat=shingle(.42,.36),over=[('moss',moss_top(.2,.5,1.1,5)),('wood',patches(.4,.8,6))]);M('roofy','moss',lo=0,hi=5,pat=shingle(.42,.36),over=[('gold',patches(.3,1.3,6)),('ruin',patches(.3,.8,2))]);M('clay','fox',lo=0,hi=3,over=[('moss',moss_top(.4,.4,.5))]);M('crack','night',hi=1);M('coral','rose',lo=1,hi=4);M('water','sky',lo=1,hi=4)
@@ -172,12 +173,13 @@ def church(s):
     for e in(-1,1):
         s.box((e*6.6,f-.1,9.5),(1.9,1.9,9.5),mat='church')
         for q in(6.4,12.8,19):s.box((e*6.6,f-.1,q),(2.2,2.2,.25),mat='trim')
-        win(e*6.6,f-2.05,9.6,.6,2.4,'gl_b');s.box((e*6.6,f-1.95,16),(.62,.2,2.),mat='dark');win(e*6.6,f-2.05,3.3,.5,1.9,'gl_g');pyr(s,e*6.6,f-.1,19.2,2.0,9 if e<0 else 3.2,RF) if e<0 else None
+        win(e*6.6,f-2.05,9.6,.6,2.4,'gl_b');s.new().box((e*6.6,f-1.95,15.3),(.72,.2,1.5),mat='dark').ell((e*6.6,f-1.95,16.8),(.72,.2,1.3),mat='dark',op='su',k=.02);win(e*6.6,f-2.05,3.3,.5,1.9,'gl_g');pyr(s,e*6.6,f-.1,19.2,2.0,9 if e<0 else 3.2,RF) if e<0 else None
         for a in(-1.7,1.7):pyr(s,e*6.6+a,f-1.8,19.2,.34,1.9 if e<0 or a<0 else 1.1,'trim')
-    s.box((6.2,f,19.8),(1.2,1.3,.6),rot=(8,14,20),mat='church')   # the east spire is in the moat
-    s.new().ell((0,f-.95,12.2),(2.65,.3,4.3),mat='trim').ell((0,f-1.15,12.2),(2.2,.4,3.7),mat='dark',op='sub')
-    for k in range(8):a=k*math.pi/4+.39;s.ell((1.38*math.cos(a),f-1.05,12.2+2.35*math.sin(a)),(.52,.14,.92),mat=('gl_r','gl_b','gl_g','gl_v')[k%4])
-    s.ell((0,f-1.1,12.2),(.55,.16,.95),mat='gl_g')
+    s.new().frustum((6.6,f-.1,20.7),(2.,2.),(1.45,1.45),1.5,mat=RF).box((6.6,f-.1,21.6),(1.05,1.05,2.6),mat='dark',op='sub').box((7.9,f-1.4,22.6),(1.3,1.1,1.1),rot=(12,24,30),mat='dark',op='sub')   # of the east spire only the foot is left, hollow; the rest is in the moat
+    for a,b in((-1.1,.9),(.9,1.1),(-.9,-1.)):s.bone((6.6+a,f+b,20.6),(6.6+a*.7,f+b*.7,24.2),.13,.1,mat='beam')
+    s.new().ell((0,f-.95,12.2),(2.3,.3,5.2),mat='trim').ell((0,f-1.15,12.2),(1.95,.4,4.45),mat='dark',op='sub')
+    for k in range(8):a=k*math.pi/4+.39;s.ell((1.25*math.cos(a),f-1.05,12.2+2.85*math.sin(a)),(.45,.14,1.03),mat=('gl_r','gl_b','gl_g','gl_v')[k%4])
+    s.ell((0,f-1.1,12.2),(.5,.16,1.14),mat='gl_g')
     for k,q in enumerate((2.5,2.0,1.55)):s.new().box((0,f-1.35+k*.28,2.6),(q,.24,2.6),mat='trim').ell((0,f-1.35+k*.28,5.),(q,.24,2.4),mat='trim',op='su',k=.02)
     s.new().box((0,f-1.3,2.4),(1.15,.5,2.5),mat='dark').ell((0,f-1.3,4.8),(1.15,.5,1.8),mat='dark',op='su',k=.02);s.box((0,f-1.86,2.2),(.06,.04,2.2),mat='gild')
     # where the roof fell in, one can see the rafters
@@ -490,10 +492,10 @@ def objects(i,j):
             if not q.P and not q.tris:continue
             st={};g0=q.gbuf
             def gb(*b,**k):k['far']=140.;st['g']=g0(*b,**k);return st['g']
-            q.gbuf=gb;fr=q.render(tw,th,SC,yaw=0,pitch=math.degrees(math.asin(SIN)),center=(cx,cyp*SIN,cyp*COS),outline=False,crease=.5,clean=False);g=st['g'];rg=fr.rgba;U=(rg[...,0].astype(int)<<16)|(rg[...,1].astype(int)<<8)|rg[...,2];idx=np.zeros((th,tw),int)
+            q.gbuf=gb;pd=4;fr=q.render(tw+2*pd,th+2*pd,SC,yaw=0,pitch=math.degrees(math.asin(SIN)),center=(cx,cyp*SIN,cyp*COS),outline=False,crease=.5,clean=False);g=st['g'];inn=np.s_[pd:pd+th,pd:pd+tw];rg=fr.rgba[inn];U=(rg[...,0].astype(int)<<16)|(rg[...,1].astype(int)<<8)|rg[...,2];idx=np.zeros((th,tw),int)
             for n in NAMES:
                 for k,c in enumerate(RAMPS[n]):idx[U==(int(c[0])<<16|int(c[1])<<8|int(c[2]))]=R6[n]+k
-            m=g['mat'].reshape(th,tw);out.append((v*th,u*tw,rg[...,3]>0,idx,g['pos'].reshape(th,tw,3)[...,2],np.isin(m,[q.mi[k] for k in('lamp','glow','gl_r','gl_g','gl_b','gl_v')]),np.isin(m,[q.mi[k] for k in LEAF])))
+            m=g['mat'].reshape(th+2*pd,tw+2*pd)[inn];out.append((v*th,u*tw,rg[...,3]>0,idx,g['pos'].reshape(th+2*pd,tw+2*pd,3)[inn][...,2],np.isin(m,[q.mi[k] for k in('lamp','glow','gl_r','gl_g','gl_b','gl_v')]),np.isin(m,[q.mi[k] for k in LEAF])))
     if not out:return None
     A=[np.zeros((TH,TW),bool),np.zeros((TH,TW),int),np.full((TH,TW),-99.),np.zeros((TH,TW),bool),np.zeros((TH,TW),bool)]
     for y,x,*q in out:

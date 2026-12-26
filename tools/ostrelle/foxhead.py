@@ -51,6 +51,52 @@ ofcccfeeFFeeFO
 ..pcccccCeCsP.
 ...ppCCCCsPP..
 .....PPPPP....'''
+# the same three when he looks where he is going and not up at us: from above one sees the crown and the lids, the eyes and the nose come low
+FRONT_A='''
+.ww........wW.
+wbbo......obBW
+wrrfo....oFqBW
+orrfffooFFFqqO
+offfffffFFFFFO
+offffffFFFFFFO
+offffffFFFFFdO
+offfffFFFFFFdO
+ofeeffFFFFeedO
+oceecfFFFCeesO
+pccccccFCCCCsP
+.pccccccCCCsP.
+..ppcceeCsPP..
+.....PeeP.....'''
+SLIGHT_A='''
+.ww.......ww..
+wbbo.....obBW.
+wrrfo...oFqBW.
+orrfffooFFFqO.
+offfffffFFFFO.
+offffffFFFFFdO
+offffffFFFFFdO
+offffffFFFFFdO
+offeeffFFFeedO
+occeecFFFCeesO
+pccccccFFCCCsP
+.pcccccccCCsP.
+..ppccCceePP..
+.....PPPee....'''
+THREEQ_A='''
+.ww......ww...
+wbbo....oBBW..
+wrrfooooFrBW..
+orrrffFFFFqqO.
+orrffffFFFFFO.
+offffffFFFFFdO
+offffffFFFFFdO
+offfffffFFFFFO
+offfffeefFFeeO
+occcffeecFFeeO
+.pcccccccFFCsO
+..pcccccccCeeP
+...ppcCCCCsee.
+.....PPPPPP...'''
 SIDE='''
 ..ww...w......
 .wbbo.wbW.....
@@ -97,15 +143,17 @@ ocffFFFFFFFdsO
 def grid(s):
     r=s.strip('\n').split('\n');w=max(map(len,r));return np.array([[KEY[q] for q in l.ljust(w,'.')] for l in r],np.uint8)
 # drawing, (column, row) of the top left of each eye, column of the middle of the neck
-V={'front':(grid(FRONT),[(3,7),(9,7)],6.5),'slight':(grid(SLIGHT),[(4,7),(9,7)],6.5),'threeq':(grid(THREEQ),[(6,7),(10,7)],6.5),'side':(grid(SIDE),[(8,7)],6.5),'backq':(grid(BACKQ),[],6),'back':(grid(BACK),[],6.5)}
-NOSE=dict(front=(6,10),slight=(7,10),threeq=(8,10),side=(13,8))
+V={'front':(grid(FRONT),[(3,7),(9,7)],6.5),'slight':(grid(SLIGHT),[(4,7),(9,7)],6.5),'threeq':(grid(THREEQ),[(6,7),(10,7)],6.5),'side':(grid(SIDE),[(8,7)],6.5),'backq':(grid(BACKQ),[],6),'back':(grid(BACK),[],6.5),
+   'front_a':(grid(FRONT_A),[(2,8),(10,8)],6.5),'slight_a':(grid(SLIGHT_A),[(3,8),(10,8)],6.5),'threeq_a':(grid(THREEQ_A),[(6,8),(11,8)],6.5)}
+NOSE=dict(front=(6,10),slight=(7,10),threeq=(8,10),side=(13,8),front_a=(6,12),slight_a=(8,12),threeq_a=(11,11))
 STEP=['front','slight','threeq','side','side','side','backq','backq','back']
 F,E,C_=KEY['F'],KEY['e'],KEY['c']
-def draw(step,eyes='open',mouth=0,puff=0,pinch=0):
+def draw(step,eyes='open',mouth=0,puff=0,pinch=0,ahead=0):
     """step: -8..8, how far he looks away, right is positive. Gives the drawing and the point where the neck enters it."""
-    n=STEP[abs(step)];a,ey,cx=V[n];a=a.copy();h,w=a.shape
+    n=STEP[abs(step)];n+='_a' if ahead and n+'_a' in V else '';a,ey,cx=V[n];a=a.copy();h,w=a.shape
     for i,(x,y) in enumerate(ey):
         if eyes=='open':continue
+        if ahead and n[-2:]=='_a':a[y,x:x+2]=F;a[y+1,x:x+2]=E;continue
         a[y,x:x+2]=F;a[y+1,x:x+2]=E;a[y+2,x:x+2]=C_
         if eyes=='happy':a[y,x:x+2]=E;a[y+1,x:x+2]=C_;a[y+1,x-1]=E;a[y+1,min(w-1,x+2)]=E
     if mouth:
@@ -117,13 +165,13 @@ def draw(step,eyes='open',mouth=0,puff=0,pinch=0):
             q=np.flatnonzero(b[y]);l,m=q[0],q[-1]
             if n!='side' or y>9:b[y,m+1]=b[y,m] if n!='side' else P0;b[y,m]=KEY['s']
             if n not in('side','backq','back'):b[y,l-1]=P1;b[y,l]=C_
-        for x in dict(front=(1,2,13,14),slight=(1,2,12,13),threeq=(3,4),side=(6,7)).get(n,()):b[10,x]=KEY['q']
+        for x in dict(front_a=(2,3,12,13),slight_a=(2,3,11,12),threeq_a=(4,5)).get(n,()) if n[-2:]=='_a' else dict(front=(1,2,13,14),slight=(1,2,12,13),threeq=(3,4),side=(6,7)).get(n,()):b[10,x]=KEY['q']
         a=b;w+=2;cx+=1;h=len(a)
     if pinch and n in NOSE:   # two fingers on the nose. pinch: 1 with his left paw, -1 with his right, 2 with both
-        X,Y=NOSE[n];X+=1 if puff else 0;a=np.pad(a,((0,2),(8,8)));X+=8;cx+=8;h,w=a.shape;m=-1 if step<0 else 1
+        X,Y=NOSE[n];X+=1 if puff else 0;a=np.pad(a,((0,4),(8,8)));X+=8;cx+=8;h,w=a.shape;m=-1 if step<0 else 1
         T=('.ww....','wbbw...','wbbvw..','.wVvvw.','..wVvvw','...wwww')
         for e in((1,-1) if pinch==2 else (pinch,)):
-            d,near=(e*m,1) if n in('front','slight') else (-1,e*m<0)   # from the side: the near arm crosses the cheek, of the far one only the paw shows
+            d,near=(e*m,1) if n[:5] in('front','sligh') else (-1,e*m<0)   # from the side: the near arm crosses the cheek, of the far one only the paw shows
             for i,q in enumerate(T if near else ('.ww.','wbbw','wbbw','.ww.')):
                 for j,t in enumerate(q):
                     if t!='.':a[Y-1+i,X-1+j if d>0 else X+2-j]=KEY[t]

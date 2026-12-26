@@ -49,7 +49,7 @@ float z=(g+u*L+12.)*8.;if(float(hz(F(uMap,wr(p+uV))))>z+5.)return;int s=(u<.3?1:
 `flat in vec4 K;out vec4 o;void main(){o=K;}`],
 /* swimmers and what lies on the bed. M: height, level; T.zw: kind, offset of the light */
 body:[QUAD,`uniform sampler2D uMap,uAt,uNet;uniform ivec2 uV;uniform int uTH[12];flat in ivec4 R;flat in ivec4 T;flat in vec2 M;out vec4 o;
-void main(){ivec2 p=ivec2(gl_FragCoord.xy);int v=F(uAt,p-R.xy+T.xy).r;if(v==0)discard;int z=int(M.x),l=int(M.y),k=T.z;if(hz(F(uMap,wr(p+uV)))>z+4)discard;int q=v-1,s=q%6;if((k&1)==1&&s<4)q+=2;else if((k&2)==2){int c=F(uNet,(p+uV+T.w)&127).r;if(c>uTH[l]+30&&s<4)q+=1;else if(c<18&&s>1&&(k&4)==0)q-=1;}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);int v=F(uAt,p-R.xy+T.xy).r;if(v==0)discard;int z=int(M.x),l=int(M.y),k=T.z;/* the diver is never lost behind a wall: he shows through it, every other point */if(hz(F(uMap,wr(p+uV)))>z+4&&((k&4)==0||((p.x+p.y)&1)==1))discard;int q=v-1,s=q%6;if((k&1)==1&&s<4)q+=2;else if((k&2)==2){int c=F(uNet,(p+uV+T.w)&127).r;if(c>uTH[l]+30&&s<4)q+=1;else if(c<18&&s>1&&(k&4)==0)q-=1;}
 z+=256;o=vec4(q,l,z&255,z>>8)/255.;gl_FragDepth=1.-float(z+((k&8)==8?0:4))/1023.;}`],
 /* rings on the water: height, push x, push y, crest */
 ring:[`uniform vec2 uS;layout(location=0) in vec4 aR;flat out vec4 K;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;float r=aR.z+4.;K=aR;gl_Position=vec4((aR.xy+c*(vec2(r,r*SIN)+1.))/uS*2.-1.,0,1);}`,
@@ -75,6 +75,10 @@ void main(){o=texelFetch(uPal,ivec2(paint(),0),0);}`],
 mark:[`uniform sampler2D uMap,uBed,uSurf,uPal;uniform ivec2 uV;uniform vec2 uS;layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;flat out vec4 K;
 void main(){gl_PointSize=1.;gl_Position=vec4(9,9,0,1);K=vec4(0);ivec2 l=ivec2(aA.zw);int f=int(aB.y),z=int(aB.z);if((f&1)==1&&F(uSurf,l).g>0||(f&2)==2&&F(uBed,l).b+(F(uBed,l).a<<8)-256>z||(f&4)==4&&hz(F(uMap,wr(l+uV)))>z||(f&8)==8&&F(uSurf,ivec2(aA.xy)).g>0)return;
 K=texelFetch(uPal,ivec2(aB.x,0),0);gl_Position=vec4((aA.xy+.5)/uS*2.-1.,0,1);gl_Position.y*=-1.;}`,`flat in vec4 K;out vec4 o;void main(){o=K;}`],
+/* the lens: sharp round the fox, a little out of focus far up and down the picture, where bright points open into small discs */
+lens:[FULL,`uniform sampler2D uShot;uniform vec2 uS;uniform float uK,uY;out vec4 o;const float G=2.39996323;
+void main(){vec2 f=gl_FragCoord.xy/uK;float d=abs(f.y/uS.y-uY),r=smoothstep(.24,.56,d)*1.7;ivec2 q=ivec2(f),m=ivec2(uS)-1;vec3 c=texelFetch(uShot,min(q,m),0).rgb;if(r<.12){o=vec4(c,1);return;}
+vec3 s=c;float w=1.;for(int i=1;i<20;i++){float a=float(i)*G,e=sqrt(float(i)/19.)*r;vec3 t=texelFetch(uShot,clamp(ivec2(floor(f+vec2(cos(a),sin(a))*e)),ivec2(0),m),0).rgb;float l=dot(t,vec3(.3,.55,.15)),k=1.+5.*l*l*l*l;s+=t*k;w+=k;}o=vec4(s/w,1);}`],
 air:[QUAD,`uniform sampler2D uAt,uLut,uPal;uniform float uH;uniform int uK;flat in ivec4 R;flat in ivec4 T;flat in vec2 M;out vec4 o;
 void main(){ivec2 p=ivec2(gl_FragCoord.xy);p.y=int(uH)-1-p.y;int v=F(uAt,p-R.xy+T.xy).r;if(v==0)discard;v--;if(uK==1)v=F(uLut,ivec2(v,12)).r;o=texelFetch(uPal,ivec2(v,0),0);}`]};
 G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
@@ -86,7 +90,7 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
   // programs: started together, looked at only when all are under way, so the browser can compile them side by side
   const pr={};for(const k in SH){const p=gl.createProgram();for(const [i,t] of [[0,gl.VERTEX_SHADER],[1,gl.FRAGMENT_SHADER]]){const s=gl.createShader(t);gl.shaderSource(s,HEAD+SH[k][i]);gl.compileShader(s);gl.attachShader(p,s)}gl.linkProgram(p);pr[k]={p}}
   // textures, each on its own unit for good
-  const NAMES=['uMap','uDer','uBed','uSurf','uRing','uNet','uAt','uRef','uLut','uPal','uLev','uMos'],unit=n=>NAMES.indexOf(n),tx={};
+  const NAMES=['uMap','uDer','uBed','uSurf','uRing','uNet','uAt','uRef','uLut','uPal','uLev','uMos','uShot'],unit=n=>NAMES.indexOf(n),tx={};
   const tex=(n,f,w,h,fm,ty,data)=>{gl.activeTexture(gl.TEXTURE0+unit(n));if(tx[n])gl.deleteTexture(tx[n]);const t=tx[n]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,f,w,h);if(data)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,w,h,fm,ty,data);for(const q of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,q,gl.NEAREST);for(const q of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);return t};
   const fbo=(...t)=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);t.forEach((x,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,x,0));return f};
   const U=gl.UNSIGNED_BYTE,fMap=fbo(tex('uMap',gl.RGBA8,RW,RH)),fDer=fbo(tex('uDer',gl.RGBA8,RW,RH)),fNet=fbo(tex('uNet',gl.R8,CN,CN));
@@ -100,9 +104,10 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
   const none=gl.createVertexArray(),vq=gl.createVertexArray(),vb=gl.createVertexArray(),vm=gl.createVertexArray(),bq=gl.createBuffer(),bb=gl.createBuffer(),bm=gl.createBuffer();
   for(const [v,b,n] of [[vq,bq,3],[vb,bb,3],[vm,bm,2]]){gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);for(let i=0;i<n;i++){gl.enableVertexAttribArray(i);if(v!==vm)gl.vertexAttribDivisor(i,1)}if(v===vb)for(let i=0;i<3;i++)gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,i*16);if(v===vm)for(let i=0;i<2;i++)gl.vertexAttribPointer(i,4,gl.SHORT,false,16,i*8)}
   const WD=blades(D,wp);let most=0;for(const a of WD.values())for(let i=0;i<a.length;i+=BL)most=Math.max(most,a[i+7]);
-  let w=0,h=0,fBed,fSurf,fRing,dep=null,net=-1,ringed=true,rel=[];const lit=[];
+  let w=0,h=0,K=0,fShot=null,fBed,fSurf,fRing,dep=null,net=-1,ringed=true,rel=[];const lit=[];
   const drop=()=>{rel.forEach(f=>gl.deleteFramebuffer(f));if(dep)gl.deleteRenderbuffer(dep)};
-  function size(a,b){if(a===w&&b===h)return;w=a;h=b;cv.width=w;cv.height=h;drop();fBed=fbo(tex('uBed',gl.RGBA8,w,h));dep=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,dep);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dep);fSurf=fbo(tex('uSurf',gl.RG8,w,h));fRing=fbo(tex('uRing',gl.RGBA16F,w,h));rel=[fBed,fSurf,fRing];ringed=true}
+  /* k: how many points of the screen a point of the picture takes, when the edges are to be soft; else 0 */
+  function size(a,b,k=0){if(a===w&&b===h&&k===K)return;w=a;h=b;K=k;cv.width=w*(k||1);cv.height=h*(k||1);drop();fShot=k?fbo(tex('uShot',gl.RGBA8,w,h)):null;fBed=fbo(tex('uBed',gl.RGBA8,w,h));dep=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,dep);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dep);fSurf=fbo(tex('uSurf',gl.RG8,w,h));fRing=fbo(tex('uRing',gl.RGBA16F,w,h));rel=[fBed,fSurf,fRing];if(fShot)rel.push(fShot);ringed=true}
   // a rectangle of the world lies on the sheet in up to four parts
   const cut=(x,y,a,b,f)=>{const x1=Math.min(D.W,a),y1=Math.min(D.H,b);for(let Y=Math.max(0,y);Y<y1;){const e=Math.min(y1,(Math.floor(Y/RH)+1)*RH);for(let X=Math.max(0,x);X<x1;){const c=Math.min(x1,(Math.floor(X/RW)+1)*RW),sx=X%RW,sy=Y%RH;gl.scissor(sx,sy,c-X,e-Y);f(X-sx,Y-sy);X=c}Y=e}};
   const here=new Map(),on=f=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,RW,RH);gl.bindVertexArray(none);gl.enable(gl.SCISSOR_TEST)},off=()=>gl.disable(gl.SCISSOR_TEST);
@@ -150,10 +155,11 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     if(bn){o=use('weed');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.uniform2f(loc(o,'uC'),cy*3%TAU,cy*2%TAU);gl.bindVertexArray(vb);gl.drawArraysInstanced(gl.POINTS,0,2*(most+1),bn)}
     if(q4>q2){gl.bindVertexArray(vq);quad('body',0,0,1);quads(q2,q3);gl.depthMask(false);quads(q3,q4);gl.depthMask(true)}gl.disable(gl.DEPTH_TEST);
     // 6. through the surface, to the screen
-    gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(none);o=use('sea');view(o);gl.uniform2i(loc(o,'uS'),w,h);gl.uniform1i(loc(o,'uS1'),((Math.floor(t/P*RN)%RN)+RN)%RN);gl.uniform2f(loc(o,'uFm'),cy*4%TAU,cy*3%TAU);gl.uniform1f(loc(o,'uN'),n);gl.uniform1i(loc(o,'uRg'),ringed?1:0);
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,fShot);gl.bindVertexArray(none);o=use('sea');view(o);gl.uniform2i(loc(o,'uS'),w,h);gl.uniform1i(loc(o,'uS1'),((Math.floor(t/P*RN)%RN)+RN)%RN);gl.uniform2f(loc(o,'uFm'),cy*4%TAU,cy*3%TAU);gl.uniform1f(loc(o,'uN'),n);gl.uniform1i(loc(o,'uRg'),ringed?1:0);
     if(st.lens){const [a,b]=wp(st.lens.x,st.lens.y,st.lens.z);gl.uniform4f(loc(o,'uLens'),a,b,st.lens.r*SC,st.lens.cut)}else gl.uniform4f(loc(o,'uLens'),0,0,0,0);
     let ln=0;for(const q of st.lights){const [a,b]=wp(q.x,q.y,q.z??SURF);if(ln<6&&a>vx-90&&a<vx+w+90&&b>vy-90&&b<vy+h+90)gl.uniform3f(loc(o,'uLi['+ln+++']'),a,b,q.r)}gl.uniform1i(loc(o,'uLN'),ln);gl.drawArrays(gl.TRIANGLES,0,3);
     const dots=(a,b)=>{if(b<=a)return;o=use('mark');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.bindVertexArray(vm);gl.drawArrays(gl.POINTS,a,b-a)};
-    dots(0,m1);if(q5>q4){gl.bindVertexArray(vq);o=quad('air',0,0,-1);gl.uniform1f(loc(o,'uH'),h);gl.uniform1i(loc(o,'uK'),n>.5?1:0);quads(q4,q5)}dots(m1,m2)}
+    dots(0,m1);if(q5>q4){gl.bindVertexArray(vq);o=quad('air',0,0,-1);gl.uniform1f(loc(o,'uH'),h);gl.uniform1i(loc(o,'uK'),n>.5?1:0);quads(q4,q5)}dots(m1,m2);
+    if(fShot){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w*K,h*K);gl.bindVertexArray(none);o=use('lens');gl.uniform2f(loc(o,'uS'),w,h);gl.uniform1f(loc(o,'uK'),K);gl.uniform1f(loc(o,'uY'),1-(st.focus??.5));gl.drawArrays(gl.TRIANGLES,0,3)}}
   return{kind:'gl',gl,size,render,lamp,lay,tile,drop:evict}};
 })(window);
