@@ -1,7 +1,7 @@
 /* The painter for machines without a usable graphics chip: the same picture, made pixel by pixel.
    Fetched only when sea-gl.js cannot start. */
 (function(G){
-const {SC,SIN,COS,SURF,TAU,WET,LEV,PLAIN,LIT,BL,blades,push,CN,CT,CC,cells,RN,ripple,marks,place,levelOf,order,flat}=G.Drowned,P=12.8;
+const {SC,SIN,COS,SURF,TAU,WET,LEV,PLAIN,LIT,BL,blades,push,CN,CT,CC,cells,RN,ripple,marks,MOON,place,levelOf,order,flat}=G.Drowned,P=12.8;
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16),M6=Uint8Array.from({length:96},(_,i)=>i%6);
 G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
   const {W,H}=D,{wp}=Wd,N=W*H,cx=cv.getContext('2d',{alpha:false}),idx=new Uint8Array(N).fill(D.blank[0]),z=new Int16Array(N).fill(D.blank[1]),fl=new Uint8Array(N),lev=new Uint8Array(N).fill(8),near=new Uint8Array(N),lampL=new Uint8Array(N);
@@ -75,7 +75,7 @@ G.Sea=G.Sea||{};G.Sea.cpu=(D,Wd,cv,atlas,mosaic)=>{
       if(!n&&!gl){out[i]=cr?pal[l>3?53:59]:DAY[l*128+c];continue}
       const b=BAY[B4+(X&3)],nt=n>=1||n>b;let k;if(cr)k=nt?5:l>3?53:59;else{const L=lampL[mj],g=gl?glow(X,Y,b):9,s=M6[c];if(nt){if(L&&s>2&&fl[mj]&4)k=c>=30&&c<36?35-(s===4?1:0):LD[128+c];else if(L===2||g<.62)k=LD[(l>5?4:l<3?l:3)*128+c];else if(L===1||g<1.08)k=LD[l*128+(s?c-1:c)];else k=LN[l*128+c]}else k=LD[(g<.62?(l<3?l:3):g<1.08?(l<4?l:4):l)*128+c]}
       out[i]=pal[k]}}
-    const [m1,m2]=marks(D,wp,st,w,h,Mk),dots=(a,b)=>{for(let k=a*8;k<b*8;k+=8){const f=Mk[k+5];if(f){const x=Mk[k+2],y=Mk[k+3],i=y*w+x,q=Mk[k+6];if(f&1&&sf[i]||f&2&&dep[i]>q||f&4&&z[(vy+y)*W+vx+x]>q||f&8&&sf[Mk[k+1]*w+Mk[k]])continue}out[Mk[k+1]*w+Mk[k]]=pal[Mk[k+4]]}};
+    const [m1,m2]=marks(D,wp,st,w,h,Mk),dots=(a,b)=>{for(let k=a*8;k<b*8;k+=8){const f=Mk[k+5];if(f){const x=Mk[k+2],y=Mk[k+3],i=y*w+x,q=Mk[k+6];if(f&1&&sf[i]||f&2&&dep[i]>q||f&4&&z[(vy+y)*W+vx+x]>q||f&8&&sf[Mk[k+1]*w+Mk[k]])continue}const o_=Mk[k+1]*w+Mk[k],c_=Mk[k+4];if(c_>=MOON){const a=(c_-MOON)/7*.5,b=1-a*.8,v=out[o_];out[o_]=(255<<24|Math.min(255,(v>>16&255)*b+237*a)<<16|Math.min(255,(v>>8&255)*b+219*a)<<8|Math.min(255,(v&255)*b+194*a))>>>0}else out[o_]=pal[c_]}};
     dots(0,m1);for(const o of st.air)if(o.on){const s=S[o.k];for(let y=Math.max(0,-o.sy);y<s.h&&o.sy+y<h;y++)for(let x=Math.max(0,-o.sx);x<s.w&&o.sx+x<w;x++){const v=at[(o.oy+y)*iw+o.ox+x];if(v)out[(o.sy+y)*w+o.sx+x]=pal[n>.5?LN[v-1]:v-1]}}dots(m1,m2);
     cx.putImageData(img,0,0)}
   const Mk=new Int16Array(8*6000);

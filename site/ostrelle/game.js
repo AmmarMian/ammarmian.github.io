@@ -27,7 +27,7 @@ const lay=n=>{if(n!==fixed){fixed=n;sea&&sea.lay(n)}};fixed=S.tes.length;
 const [PW,PH]=D.tile,NX=D.W/PW,NY=D.H/PH,tiles=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)tiles.push({i,j,blob:null,on:false});
 let wi=-9,wj=-9;const inWin=q=>q.i>=wi&&q.i<wi+4&&q.j>=wj&&q.j<wj+4;
 async function paintWith(gl){const [A,M]=await Promise.all([bits(atlasB),bits(mosB)]);let P=null;if(gl)try{P=Sea.gl(D,W,cv,A,M)}catch(e){console.warn(e)}
-  if(!P){if(!Sea.cpu)await again(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='sea-cpu.js?v=7';e.onload=ok;e.onerror=no;document.head.append(e)}));const c=cv.cloneNode();cv.replaceWith(c);cv=c;P=Sea.cpu(D,W,cv,A,M)}
+  if(!P){if(!Sea.cpu)await again(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='sea-cpu.js?v=8';e.onload=ok;e.onerror=no;document.head.append(e)}));const c=cv.cloneNode();cv.replaceWith(c);cv=c;P=Sea.cpu(D,W,cv,A,M)}
   A.close();M.close();for(const q of tiles)q.on=false;D.lamps.forEach((l,i)=>{if(D.lit[i])P.lamp(l)});if(fixed)P.lay(fixed);cv.addEventListener('webglcontextlost',lost);return P}
 // a phone may take the graphics chip away from a sleeping page: begin again on a new canvas, and without it if that fails twice
 let losses=0;async function lost(e){e.preventDefault();sea=null;const c=cv.cloneNode();cv.replaceWith(c);cv=c;await new Promise(r=>setTimeout(r,250));sea=await paintWith(++losses<3);w=0;fit();slide();await fill();rest()}

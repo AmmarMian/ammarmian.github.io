@@ -2,7 +2,7 @@
    view, on a sheet that wraps round; each frame only sends what moves.
    Same rules as sea-cpu.js: every value is a palette index, depth, dusk and light are lookups, nothing blends. */
 (function(G){
-const {SC,SIN,COS,SURF,TAU,WET,LEV,PLAIN,LIT,BL,blades,push,CN,CT,CC,cells,RN,ripple,marks,place,order,flat}=G.Drowned,P=12.8,RW=2400,RH=1760;
+const {SC,SIN,COS,SURF,TAU,WET,LEV,PLAIN,LIT,BL,blades,push,CN,CT,CC,cells,RN,ripple,marks,MOON,place,order,flat}=G.Drowned,P=12.8,RW=2400,RH=1760;
 const HEAD=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 #define F(s,p) ivec4(texelFetch(s,p,0)*255.+.5)
@@ -77,7 +77,7 @@ if(L>0&&s>2&&((F(uMap,mj).b>>5)&4)==4)return c>=30&&c<36?35-(s==4?1:0):LD(1,c);i
 void main(){o=texelFetch(uPal,ivec2(paint(),0),0);}`],
 mark:[`uniform sampler2D uMap,uBed,uSurf,uPal;uniform ivec2 uV;uniform vec2 uS;layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;flat out vec4 K;
 void main(){gl_PointSize=1.;gl_Position=vec4(9,9,0,1);K=vec4(0);ivec2 l=ivec2(aA.zw);int f=int(aB.y),z=int(aB.z);if((f&1)==1&&F(uSurf,l).g>0||(f&2)==2&&F(uBed,l).b+(F(uBed,l).a<<8)-256>z||(f&4)==4&&hz(F(uMap,wr(l+uV)))>z||(f&8)==8&&F(uSurf,ivec2(aA.xy)).g>0)return;
-K=texelFetch(uPal,ivec2(aB.x,0),0);gl_Position=vec4((aA.xy+.5)/uS*2.-1.,0,1);gl_Position.y*=-1.;}`,`flat in vec4 K;out vec4 o;void main(){o=K;}`],
+/* moonlight is laid over what is there, everything else covers it */if(aB.x>=${MOON}.){float a=(aB.x-${MOON}.)/7.*.5;K=vec4(vec3(.76,.86,.93)*a,a*.8);}else K=vec4(texelFetch(uPal,ivec2(aB.x,0),0).rgb,1);gl_Position=vec4((aA.xy+.5)/uS*2.-1.,0,1);gl_Position.y*=-1.;}`,`flat in vec4 K;out vec4 o;void main(){o=K;}`],
 /* the lens: sharp round the fox, a little out of focus far up and down the picture, where bright points open into small discs */
 lens:[FULL,`uniform sampler2D uShot;uniform vec2 uS;uniform float uK,uY;out vec4 o;const float G=2.39996323;
 void main(){vec2 f=gl_FragCoord.xy/uK;float d=abs(f.y/uS.y-uY),r=smoothstep(.24,.56,d)*1.7;ivec2 q=ivec2(f),m=ivec2(uS)-1;vec3 c=texelFetch(uShot,min(q,m),0).rgb;if(r<.12){o=vec4(c,1);return;}
@@ -164,7 +164,7 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,fShot);gl.bindVertexArray(none);o=use('sea');view(o);gl.uniform2i(loc(o,'uS'),w,h);gl.uniform1i(loc(o,'uS1'),((Math.floor(t/P*RN)%RN)+RN)%RN);gl.uniform2f(loc(o,'uFm'),cy*4%TAU,cy*3%TAU);gl.uniform1f(loc(o,'uN'),n);gl.uniform1i(loc(o,'uRg'),ringed?1:0);
     if(st.lens){const [a,b]=wp(st.lens.x,st.lens.y,st.lens.z);gl.uniform4f(loc(o,'uLens'),a,b,st.lens.r*SC,st.lens.cut)}else gl.uniform4f(loc(o,'uLens'),0,0,0,0);
     let ln=0;for(const q of st.lights){const [a,b]=wp(q.x,q.y,q.z??SURF);if(ln<10&&a>vx-90&&a<vx+w+90&&b>vy-90&&b<vy+h+90)gl.uniform3f(loc(o,'uLi['+ln+++']'),a,b,q.r)}gl.uniform1i(loc(o,'uLN'),ln);gl.drawArrays(gl.TRIANGLES,0,3);
-    const dots=(a,b)=>{if(b<=a)return;o=use('mark');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.bindVertexArray(vm);gl.drawArrays(gl.POINTS,a,b-a)};
+    const dots=(a,b)=>{if(b<=a)return;o=use('mark');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.bindVertexArray(vm);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.POINTS,a,b-a);gl.disable(gl.BLEND)};
     dots(0,m1);if(q5>q4){gl.bindVertexArray(vq);o=quad('air',0,0,-1);gl.uniform1f(loc(o,'uH'),h);gl.uniform1i(loc(o,'uK'),n>.5?1:0);quads(q4,q5)}dots(m1,m2);
     if(fShot){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w*K,h*K);gl.bindVertexArray(none);o=use('lens');gl.uniform2f(loc(o,'uS'),w,h);gl.uniform1f(loc(o,'uK'),K);gl.uniform1f(loc(o,'uY'),1-(st.focus??.5));gl.drawArrays(gl.TRIANGLES,0,3)}}
   return{kind:'gl',gl,size,render,lamp,dark,lay,tile,drop:evict}};
