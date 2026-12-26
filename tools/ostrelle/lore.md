@@ -2,10 +2,17 @@
 Made from the game by `tools/ostrelle/lore.cjs`. Change the words in `site/ostrelle/words.js`.
 
 ## What is true
-The sea never rose. A hand under the ground held Ostrelle up, and slowly let go of it, as it had of ten cities before. One autumn evening the high city went up into the sky with all who would go; the streets were too heavy. A few stayed: the surveyor, the one who wrote the History, and the three who kept the clock until the others were out of sight and then took it apart. That is a lifetime ago. Those met now are strangers looking through what is left; only the turtle was there, as a child. When the clock goes and everything has been found, the lamps go out and one light comes down to the eleventh stone. What it is, nobody says. The tone: quiet and sorry, never a joke at the cost of the place.
+The sea never rose. A hand under the ground held Ostrelle up, and slowly let go of it, as it had of ten cities before. One autumn evening the high city went up into the sky with all who would go; the streets were too heavy. A few stayed: the surveyor, the one who wrote the History, and the three who kept the clock until the others were out of sight and then took it apart. That is a lifetime ago. Those met now are strangers looking through what is left; only the turtle was there, as a child. When the clock goes and everything has been found, the lamps go out and one light comes down to the eleventh stone. The six come to see it. What it is, nobody says; Marrow counted the lights the night the city went, and one had stopped. The tone: quiet and sorry, never a joke at the cost of the place.
 
 ## The opening
 One autumn evening the high city went up into the sky. The streets were too heavy to take, and the sea has them now. Row the fox over what is left, watch for a glint in the water, and dive while your breath lasts.
+
+## The arrival
+A pier in the mist, at night. The fox walks out along it with a lantern, takes the boat at its end, and rows until the mist closes. It opens again over Ostrelle.
+- Nobody remembers who built this pier, or where the boats went from it.
+- Tonight there was one boat, and no rope holding it.
+- He rowed until he could no longer see the end of his oars.
+- Then it grew light, and there were roofs under the water.
 
 ## Places, and what lies there
 
@@ -330,15 +337,17 @@ To the south-east, a long way out in the sand: five fingertips.
 I do not know who I would report them to.
 
 ## The ending
-When the clock goes and all 32 things are found, the lamps go out one after the other. A single light waits over the Open Hand, then goes down to the empty eleventh stone.
+When the clock goes and all 32 things are found, the lamps go out one after the other. A single light waits over the Open Hand. When the fox gets there the others come too, on whatever floats, each with a lantern. The light goes down to the empty eleventh stone, they put their lanterns out, and hundreds of small lights rise from the city into the sky.
+- They had written down everything, except goodbye.
+- Now, long after, somebody was there to see them go.
 
-### What each of them says then
-- **Pilchard, in a bathtub**: I have put out my own lamp, to see it better. Tomorrow I will take the things back to where I found them.
-- **Maud, who reads what is left**: They wrote down everything except goodbye. I think that is it, there, going down.
-- **Bram, who carries a lamp**: I have carried a flame to every empty church on this coast. I never thought that somebody might carry one to us.
-- **Marrow, an old diver**: I was looking up when they left, and I am looking up again. I had forgotten that it was so quiet.
-- **Hesper, who looks for seeds**: I cannot see it. But something in the glasshouse has just opened, and it is not the season.
-- **Corvin, who draws the maps**: The eleventh stone. I will draw it on the map tonight, and then I think I will stop measuring.
+### What each of them says there
+- **Pilchard, in a bathtub**: I saw it from my tub, and rowed all night. I did not want it to come down to an empty place.
+- **Maud, who reads what is left**: Like a window, Hesper, late at night, with somebody still awake behind it.
+- **Bram, who carries a lamp**: All those churches, and I always brought the light myself. I never thought that one might be on its way to me.
+- **Marrow, an old diver**: I counted the lights going up, the night they left. One of them stopped, and would not go. I was small, and nobody believed me.
+- **Hesper, who looks for seeds**: I followed the others by the sound of the oars. Is it very bright? Tell me what it looks like.
+- **Corvin, who draws the maps**: There is one stone empty, because nobody stayed to stand for this city. Well. Here we are.
 
 ### The last page
 The eleventh stone
@@ -351,7 +360,7 @@ What Ostrelle left has been found, and held once more. Nobody is waiting for you
 - **Pilchard, in a bathtub**: It is all back where it lay, one thing after the other. The tub sits higher in the water now, and so do I.
 - **Maud, who reads what is left**: I have begun a page of my own. The day, the weather, and who came by. You are on it.
 - **Bram, who carries a lamp**: One lamp, and it is enough to read the hymn by. I think this is where I stop walking.
-- **Marrow, an old diver**: Nobody came back. I had to see that for myself, I think, before I could stop waiting. Stay a little, if you have the time.
+- **Marrow, an old diver**: It was the one I had counted. I would know it anywhere. Stay a little, if you have the time.
 - **Hesper, who looks for seeds**: I have a pocket full of their seeds, all dry. In spring I will take them home, and see which of them remember.
 - **Corvin, who draws the maps**: I measured it once more, out of habit. It has not risen. Perhaps it only wanted to know that somebody was left.
 
@@ -375,6 +384,9 @@ What Ostrelle left has been found, and held once more. Nobody is waiting for you
 - (number) things are still down there.
 - One thing is still down there.
 - Everything Ostrelle left has been held once more.
+- The stick rows, A dives, Y opens the chart.
+- Hold a finger on the water. The fox rows toward it.
+- Hold the mouse on the water, or use the arrow keys. Space dives.
 - One after the other, the lamps are going out.
 - Far in the south, over the Open Hand, a single light has come down.
 - The way is blocked. Row from here.
@@ -389,6 +401,3 @@ What Ostrelle left has been found, and held once more. Nobody is waiting for you
 - No water leads there.
 - You are there already.
 - Rowing to (place). Steer at any time to take the oars back.
-- The stick rows, A dives, Y opens the chart.
-- Hold a finger on the water. The fox rows toward it.
-- Hold the mouse on the water, or use the arrow keys. Space dives.

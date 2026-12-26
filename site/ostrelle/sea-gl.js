@@ -59,7 +59,7 @@ o=vec4(f*s+(!c&&s>.8&&f>.35?.8:0.),floor(q*v/d+.5),c?1.:0.);}`],
 wake:[`uniform vec2 uS;layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;out vec4 K;out vec2 N;void main(){K=vec4(aA.z,aA.w,aB.z,0);N=aB.xy;gl_Position=vec4(aA.xy/uS*2.-1.,0,1);}`,
 `in vec4 K;in vec2 N;out vec4 o;void main(){float u=K.x,c=.72+.28*sin(K.z*2.6+u*2.4),a=min(1.25,K.y*2.4)*c,e=smoothstep(1.,.75,abs(u)),h=(1.7*exp(-pow((u-.25)*3.6,2.))-1.25*exp(-pow((u+.42)*3.2,2.)))*a*e;o=vec4(h,floor(N*h*1.3+.5),0.);}`],
 /* the surface, seen through */
-sea:[FULL,BAY+`uniform sampler2D uMap,uDer,uBed,uSurf,uRing,uRef,uLut,uPal;uniform ivec2 uV,uS,uW;uniform int uS1,uLN;uniform vec2 uFm;uniform float uN;uniform vec4 uLens;uniform vec3 uLi[6];uniform bool uRg;out vec4 o;
+sea:[FULL,BAY+`uniform sampler2D uMap,uDer,uBed,uSurf,uRing,uRef,uLut,uPal;uniform ivec2 uV,uS,uW;uniform int uS1,uLN;uniform vec2 uFm;uniform float uN;uniform vec4 uLens;uniform vec3 uLi[10];uniform bool uRg;out vec4 o;
 float glow(vec2 p,float b){float m=9.;for(int i=0;i<uLN;i++)m=min(m,length((p-uLi[i].xy)/vec2(1,SIN))/SC/uLi[i].z+b*.24);return m;}
 int LD(int l,int c){return F(uLut,ivec2(c,l)).r;}int LN(int l,int c){return F(uLut,ivec2(c,l+12)).r;}int rf(int x,int y){return F(uRef,ivec2(x&63,y&63)).r-128;}
 int paint(){ivec2 p=ivec2(gl_FragCoord.xy);p.y=uS.y-1-p.y;ivec2 m=p+uV;vec2 f=vec2(m);float b=bay(m);bool nt=uN>=1.||uN>b;ivec2 mw=wr(m);ivec4 a=F(uMap,mw),d=F(uDer,mw);int v=F(uSurf,p).g;
@@ -163,7 +163,7 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     // 6. through the surface, to the screen
     gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,fShot);gl.bindVertexArray(none);o=use('sea');view(o);gl.uniform2i(loc(o,'uS'),w,h);gl.uniform1i(loc(o,'uS1'),((Math.floor(t/P*RN)%RN)+RN)%RN);gl.uniform2f(loc(o,'uFm'),cy*4%TAU,cy*3%TAU);gl.uniform1f(loc(o,'uN'),n);gl.uniform1i(loc(o,'uRg'),ringed?1:0);
     if(st.lens){const [a,b]=wp(st.lens.x,st.lens.y,st.lens.z);gl.uniform4f(loc(o,'uLens'),a,b,st.lens.r*SC,st.lens.cut)}else gl.uniform4f(loc(o,'uLens'),0,0,0,0);
-    let ln=0;for(const q of st.lights){const [a,b]=wp(q.x,q.y,q.z??SURF);if(ln<6&&a>vx-90&&a<vx+w+90&&b>vy-90&&b<vy+h+90)gl.uniform3f(loc(o,'uLi['+ln+++']'),a,b,q.r)}gl.uniform1i(loc(o,'uLN'),ln);gl.drawArrays(gl.TRIANGLES,0,3);
+    let ln=0;for(const q of st.lights){const [a,b]=wp(q.x,q.y,q.z??SURF);if(ln<10&&a>vx-90&&a<vx+w+90&&b>vy-90&&b<vy+h+90)gl.uniform3f(loc(o,'uLi['+ln+++']'),a,b,q.r)}gl.uniform1i(loc(o,'uLN'),ln);gl.drawArrays(gl.TRIANGLES,0,3);
     const dots=(a,b)=>{if(b<=a)return;o=use('mark');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.bindVertexArray(vm);gl.drawArrays(gl.POINTS,a,b-a)};
     dots(0,m1);if(q5>q4){gl.bindVertexArray(vq);o=quad('air',0,0,-1);gl.uniform1f(loc(o,'uH'),h);gl.uniform1i(loc(o,'uK'),n>.5?1:0);quads(q4,q5)}dots(m1,m2);
     if(fShot){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w*K,h*K);gl.bindVertexArray(none);o=use('lens');gl.uniform2f(loc(o,'uS'),w,h);gl.uniform1f(loc(o,'uK'),K);gl.uniform1f(loc(o,'uY'),1-(st.focus??.5));gl.drawArrays(gl.TRIANGLES,0,3)}}
