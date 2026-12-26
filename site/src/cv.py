@@ -1,5 +1,5 @@
 """python3 site/src/cv.py OUT.pdf : the CV as a PDF, typeset by Typst (site/cv/cv.typ) from the same words as the site (content.py)"""
-import json,os,shutil,subprocess,sys,tempfile,datetime
+import json,os,re,shutil,subprocess,sys,tempfile,datetime
 from html.parser import HTMLParser
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import content as C
@@ -13,7 +13,7 @@ class Runs(HTMLParser):
         while s.st and s.st.pop()[0]!=t:pass
     def handle_data(s,d):
         g=lambda k:next((a[k] for _,a in reversed(s.st) if a.get(k)),'');T=[t for t,_ in s.st]
-        s.o.append(dict(t=d.replace('\u2010','-'),b='b' in T,i='i' in T,u=g('href'),l=g('lang'),p=T[0] if T else '',c=g('class')))
+        s.o.append(dict(t=re.sub(r'(\d) (January|February|March|April|May|June|July|August|September|October|November|December)','\\1\u00a0\\2',d.replace('\u2010','-')),b='b' in T,i='i' in T,u=g('href'),l=g('lang'),p=T[0] if T else '',c=g('class')))
 runs=lambda h:Runs(h).o
 def parts(h,tag):
     """what stands in each <tag>…</tag>"""
