@@ -332,6 +332,16 @@ To the south-east, a long way out in the sand: five fingertips.
 
 I do not know who I would report them to.
 
+## The old nets
+Five nets still hold somebody. When the fox dives he takes the sword from the boat, and three strokes open a net. Those he has freed are there at the ending.
+- An old net. Nobody came back for it, and it went on fishing.
+- The goldfish are free. They were somebody’s, once.
+- The turtle is free. It is a good deal older than the net.
+- The carp is free. It goes round once, as if to say something, and is gone.
+- The perch are free. The rope was made in this very street.
+- The ray is free. It had stopped pulling a long time ago.
+- That was the last of the nets. Nothing down here is held any more.
+
 ## The ending
 When the clock goes and all 32 things are found, the lamps go out one after the other. A single light waits over the Open Hand. When the fox gets there the others come too, on whatever floats, each with a lantern. The light goes down to the empty eleventh stone, they put their lanterns out, and hundreds of small lights rise from the city into the sky.
 - They had written down everything, except goodbye.
@@ -389,7 +399,14 @@ What Ostrelle left has been found, and held once more. Nobody is waiting for you
 - Keep a thumb on Row hard to go faster.
 - Hold the right trigger to row harder.
 - Hold Shift to row harder.
+- Back in open water.
+- Stuck? The ? button can free the boat.
+- Stuck? The View button opens the help, and there you can free the boat.
+- Stuck? Press H: there you can free the boat.
 - Swim to the glint. The bubbles are your breath.
+- He has his sword with him. Press Cut.
+- He has his sword with him. A cuts.
+- He has his sword with him. Space cuts.
 - A lungful from below
 - Something glints below. Dive for it.
 - A frog has come aboard. It will stay for a while.

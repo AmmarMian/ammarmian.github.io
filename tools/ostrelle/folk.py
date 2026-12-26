@@ -97,12 +97,16 @@ def long(s,p=0,kick=0,arms=(),fin=0):
     for e in(1,-1):
         z=kick*e;s.new().bone((-.45,.2*e,-.05),(-.9,.28*e,z),.14,.11,mat='fur').ball((-.94,.28*e,z),.11,mat='paw')
         if fin:s.box((-1.2,.31*e,z*1.3),(.3,.17,.035),rot=(0,14*e*w,0),mat='fin')
+LONG=((.62,.3,.34),(-1.2,-.3,.4))      # the sword along his back, under water
 def f_swim(k,fr):
+    if fr>39:      # 40-43 a cut with the sword, from the right to the left
+        F=Fox(k,16,58,56,54,.8,0);S=F.scene();w=math.radians((-95,-45,15,60)[fr-40]);long(S,fr*1.6,.2,[None,None]);h=(.62+.42*math.cos(w),-.2+.5*math.sin(w),.12);p=(h[0]+1.75*math.cos(w),h[1]+1.75*math.sin(w),.16)
+        S.new().bone((.32,-.26,0),h,.14,.12,mat='coat').ball(h,.15,mat='paw').bone((.32,.26,0),(.1,.75,.1),.13,.11,mat='coat').ball((.1,.75,.1),.13,mat='paw');sword(S,h,p,r=1.1);F.layer(S);F.head((.98,0,.16),turn(F.a,0,0),puff=1,ahead=1);return F.out
     # 0-7 one paw on the nose, the other paddles; 8-15 with fins; 16-21 head over heels; 22-37 the paws changed over; 38, 39 both on the nose, for the change
     F=Fox(k,16,58,56,54,.8,0)
     if not 15<fr<22:
         both=fr>37;e=1 if fr<16 else -1;fin=fr in range(8,16) or fr in range(30,38) or fr==39;p=(fr%8 if fr<16 else (fr-22)%8)/8*6.283*(not both);c,q=math.cos(p),math.sin(p);S=F.scene();free=lambda g:(.38+.62*c,(.74+.22*abs(q))*g,.1+.12*q)
-        long(S,p,.22*q,[None if both or g==e else free(g) for g in(1,-1)],fin=fin)
+        long(S,p,.22*q,[None if both or g==e else free(g) for g in(1,-1)],fin=fin);sword(S,*LONG,r=1.05)
         for g in(1,-1):
             if both or g==e:S.new().bone((.32,.26*g,0),(.6,.44*g,-.04),.13,.12,mat='coat').bone((.6,.44*g,-.04),(1.05,.16*g,-.04),.12,.1,mat='coat')
         F.layer(S);F.head((.98,0,.16),turn(F.a,0,0),puff=1,pinch=2 if both else e,dy=round(.6*q),ahead=1);return F.out
@@ -117,14 +121,14 @@ def f_swim(k,fr):
 def f_surf(k,fr):
     F=Fox(k,16,44,42,54,.8,0);p=fr/4*6.283;S=F.scene();S.new().ell((-.3,0,.02),(.45,.34,.16),mat='cape').bone((-.7,.05*math.sin(p),.05),(-1.0,.12*math.sin(p),.1),.16,.25,mat='fur').bone((-1.0,.12*math.sin(p),.1),(-1.35,.25*math.sin(p-.6),.1),.25,.1,mat='cream',op='su',k=.08)
     for e in(1,-1):m=(.55+.28*math.cos(p+(e>0)*3.14),.5*e,.02);S.new().bone((.0,.24*e,0),m,.11,.11,mat='coat').ball(m,.12,mat='paw')
-    S.torus((.18,0,.05),.25,.1,mat='scarf').bone((.05,.22,.1),(-.5,.42,.08),.09,.07,mat='scarf');F.layer(S);F.head((.34,0,.4),turn(F.a,0,0),dy=fr%2,ahead=1);return F.out
+    S.torus((.18,0,.05),.25,.1,mat='scarf').bone((.05,.22,.1),(-.5,.42,.08),.09,.07,mat='scarf');sword(S,(-.1,.3,.24),(-1.5,-.35,.2));F.layer(S);F.head((.34,0,.4),turn(F.a,0,0),dy=fr%2,ahead=1);return F.out
 def f_leap(k,fr):
-    F=Fox(k,16,54,54,54,.8,0);t=[-24,-10,12,34,50][fr];S=F.scene(t,.1);S.new().ell((-.1,0,0),(.5,.3,.27),mat='fur').ell((.1,0,0),(.5,.32,.29),mat='coat',op='su',k=.03);S.new().bone((-.5,0,.02),(-.95,0,.12),.16,.27,mat='fur').bone((-.95,0,.12),(-1.4,0,.24),.27,.1,mat='cream',op='su',k=.08);S.torus((.48,0,.05),.24,.12,rot=(0,90,0),mat='scarf').bone((.4,.2,.2),(-.3,.42,.5),.09,.07,mat='scarf');trail(S)
+    F=Fox(k,16,54,54,54,.8,0);t=[-24,-10,12,34,50][fr];S=F.scene(t,.1);S.new().ell((-.1,0,0),(.5,.3,.27),mat='fur').ell((.1,0,0),(.5,.32,.29),mat='coat',op='su',k=.03);S.new().bone((-.5,0,.02),(-.95,0,.12),.16,.27,mat='fur').bone((-.95,0,.12),(-1.4,0,.24),.27,.1,mat='cream',op='su',k=.08);S.torus((.48,0,.05),.24,.12,rot=(0,90,0),mat='scarf').bone((.4,.2,.2),(-.3,.42,.5),.09,.07,mat='scarf');trail(S);sword(S,*LONG,r=1.05)
     for e in(1,-1):
         m=(.7,.3,-.1) if e>0 else (-.1,-.62,.12);S.new().bone((.3,.24*e,0),m,.13,.11,mat='coat').ball(m,.12,mat='paw');S.new().bone((-.45,.2*e,-.03),(-1.0,.24*e,-.05),.14,.11,mat='fur').ball((-1.05,.24*e,-.05),.11,mat='paw')
     F.layer(S);F.head((.96,0,.14),turn(F.a,0,0),t,.1,puff=1,pinch=1,eyes='shut',ahead=1);return F.out
 def f_boat(s,a,k,fr):
-    # 0 as he rows, 1 with the oars taken in, 2 before the sword is laid in it
+    # 0 as he rows, 1 with the oars taken in, 2 before the sword is laid in it, 3 the oars taken in and the sword gone with him
     # built of rings of planks: pointed bow, square stern
     n=15;L=2.55;pr=lambda t:(.98*(1-max(0,t)**2.6)*(1-.22*max(0,-t)**2),.52+.16*max(0,t)**2+.06*max(0,-t)**2)
     for sd in(-1,1):
@@ -139,8 +143,18 @@ def f_boat(s,a,k,fr):
     s.cyl((1.5,.12,.3),.32,.17,mat='ott').cyl((1.5,.12,.44),.24,.06,mat='iron').torus((-1.95,-.2,.24),.26,.07,mat='oar').torus((-1.95,-.2,.33),.2,.07,mat='oar')
     # his sword, hilt by the seat, the blade against the side
     if fr<2:sword(s,(.3,-.3,.5),(2.0,-.66,.86))
-    if fr==1:   # oars taken in
+    if fr in(1,3):   # oars taken in
         for e in(-1,1):s.bone((-1.9,.52*e,.66),(1.2,.46*e,.66),.05,.05,mat='plank').ell((1.5,.46*e,.66),(.42,.13,.05),mat='plank')
+def f_net(s,a,k,fr):
+    """an old net over something alive: whole, cut once, cut twice"""
+    H=(1.15,1.05,.6)[fr];z=lambda x,y:H*max(0,1-(x/2.05)**2-(y/1.6)**2)**.5+.04*math.sin(x*5+y*3);gone=lambda x,y:fr>0 and abs(x-.55-.25*y)<.24 or fr>1 and abs(x+.75+.3*y)<.3
+    for i in range(-4,5):
+        for f,lim in((lambda t:(i*.45,t),1.6*max(0,1-(i*.45/2.05)**2)**.5),(lambda t:(t,i*.37),2.05*max(0,1-(i*.37/1.6)**2)**.5)):
+            T=np.linspace(-lim,lim,13)
+            for u,v in zip(T,T[1:]):
+                p,q=f(u),f(v)
+                if not gone((p[0]+q[0])/2,(p[1]+q[1])/2):s.bone((*p,z(*p)),(*q,z(*q)),.032,.032,mat='oar')
+    for j in range(14):t=j/14*6.283;s.ball((2.05*math.cos(t),1.6*math.sin(t),.04),.12 if j%3 else .19,mat='iron' if j%3 else 'red')
 def f_oars(s,a,k,fr):
     t=fr/8*6.283;d=.55*math.cos(t);up=.28*max(0,math.sin(t))-.1
     if fr==8:d,up=0,.1
@@ -287,13 +301,13 @@ def f_float(s,a,k,fr):
     else:
         for i,(y,r) in enumerate(((-.55,.24),(-.1,.28),(.4,.25),(.8,.2))):s.bone((-1.3+.2*i,y,.12),(1.35-.1*i,y+.08,.12),r,r*.85,mat=('ott','dwood')[i%2])
         for x in(-.7,.7):s.bone((x,-.75,.32),(x,1.,.32),.06,.06,mat='oar')
-SHEETS=dict(boat=(f_boat,32,3,88,84,1.,0),oars=(f_oars,32,9,96,92,1.,0),fox=(f_fox,16,28,48,58,.8,.38),swim=(f_swim,16,40,58,56,.8,0),surf=(f_surf,16,4,44,42,.8,0),leap=(f_leap,16,5,54,54,.8,0),walk=(f_walk,8,12,48,64,.8,0),pier=(f_pier,1,1,280,130,1.,0),float=(f_float,1,4,62,44,1.,0),frog=(f_frog,8,8,42,40,1.,0),heron=(f_heron,8,12,62,62,1.,0),otter=(f_otter,16,6,46,46,.95,0),swallow=(f_swallow,16,3,30,30,1.,0),lily=(f_lily,1,4,44,40,1.,0),
+SHEETS=dict(net=(f_net,1,3,64,54,1.,0),boat=(f_boat,32,4,88,84,1.,0),oars=(f_oars,32,9,96,92,1.,0),fox=(f_fox,16,28,48,58,.8,.38),swim=(f_swim,16,44,58,56,.8,0),surf=(f_surf,16,4,44,42,.8,0),leap=(f_leap,16,5,54,54,.8,0),walk=(f_walk,8,12,48,64,.8,0),pier=(f_pier,1,1,280,130,1.,0),float=(f_float,1,4,62,44,1.,0),frog=(f_frog,8,8,42,40,1.,0),heron=(f_heron,8,12,62,62,1.,0),otter=(f_otter,16,6,46,46,.95,0),swallow=(f_swallow,16,3,30,30,1.,0),lily=(f_lily,1,4,44,40,1.,0),
  cat=(f_cat,1,4,58,60,1.,0),owl=(f_owl,1,4,36,60,1.,0),toad=(f_toad,1,4,40,62,1.,0),turt=(f_turt,1,4,40,66,1.,0),mole=(f_mole,1,4,42,58,1.,0),pie=(f_pie,1,4,48,60,1.,0))
 LOW=('cat','owl','toad','turt','mole','pie')   # the people met are seen from lower down, or nothing would show but their hats
 def one(a):
     n,k,f=a;fn,nh,nf,w,h,sc,z=SHEETS[n]
     if n in('fox','swim','surf','leap','walk'):return n,k,f,fn(k,f)
-    s=mats();A=k*360/nh;s.push((0,0,z),(0,0,A),sc);fn(s,A,k,f);s.pop();p=36 if n in LOW else PITCH;fr=s.render(w,h,SC,yaw=0,pitch=p,ss=3,crease=.4,outline=n not in('oars',));return n,k,f,stamp(index(fr.rgba),s,fr,0,p)
+    s=mats();A=k*360/nh;s.push((0,0,z),(0,0,A),sc);fn(s,A,k,f);s.pop();p=36 if n in LOW else PITCH;fr=s.render(w,h,SC,yaw=0,pitch=p,ss=3,crease=.4,outline=n not in('oars','net'));return n,k,f,stamp(index(fr.rgba),s,fr,0,p)
 def face(a):
     n,yaw,z,sc=a;s=mats();SHEETS[n][0](s,0,0,0,**({'big':1} if SHEETS[n][1]==1 else {}));fr=s.render(32,32,sc,yaw=yaw,pitch=22,ss=3,center=(0,0,z));return n,stamp(index(fr.rgba),s,fr,1,22)
 if __name__=='__main__':
