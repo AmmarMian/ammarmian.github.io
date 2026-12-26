@@ -9,7 +9,7 @@ and prints the table for sound.js: name: [[start, length], ...]
 Freesound: 554655 HMTSCCSound (bell), 249707 brunoboselli (paddles), 637823 kyles (dive), 252225 and 242867 Reitanna (breath, candle),
 271370 inoshirodesign (bowl), 398496 Anthousai (chime), 528067 laughatlantic (lake), 543683 SamuelGremaud (swallows),
 636080 coalcon (steps on a dock), 683102 florianreichelt (drop), 825293 inspire153 (heron).
-OpenGameArt: rubberduck, Kenney, EZduzziteh (frogs), BMacZero (bubbles), StarNinjas (pages), Tsorthan Grove (Moonlit Lullaby for the Lost),
+OpenGameArt: rubberduck, Kenney, EZduzziteh (frogs), BMacZero (bubbles), StarNinjas (pages), cynicmusic (Another August),
 Ecrivain (Goodbye to Friends)."""
 import sys,glob,json,subprocess,numpy as np
 S,D=sys.argv[1:3];SR=32000
@@ -61,5 +61,5 @@ x=band(load('fsr/528067.mp3'),160,7000);x=x[int(.3*SR):int(22.2*SR)];x/=np.sqrt(
 f=int(3*SR);u=np.linspace(0,1,f);b=x[f:].copy();b[-f:]=b[-f:]*np.cos(u*np.pi/2)+x[:f]*np.sin(u*np.pi/2);b*=.3/np.sqrt((b**2).mean())/3;m=int(.25*SR);write(np.concatenate([b[-m:],b,b[:m]]),'lake.m4a','48k');M['lake']=round(len(b)/SR,4)
 def music(f,o,n,db,fo):
     x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',glob.glob(f'{S}/{f}')[0],'-ac','2','-ar','44100','-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).reshape(-1,2).copy();x=x[:int(n*44100)] if n else x;k=int(fo*44100);x[-k:]*=np.linspace(1,0,k)[:,None]**1.4;x*=10**(db/20)/np.sqrt((x**2).mean());x=np.clip(x,-1,1);write(x,o,'80k',2,44100);return round(len(x)/44100,2)
-M['mist']=music('raw/moonlit*/moonlit_lullaby_for_the_lost.flac','mist.m4a',62,-21,8);M['bye']=music('raw/goodbye-to-friends/TS3.mp3','bye.m4a',None,-17,3)
+M['mist']=music('raw/another-august/another-august.mp3','mist.m4a',70,-24,10);M['bye']=music('raw/goodbye-to-friends/TS3.mp3','bye.m4a',None,-17,3)
 print(json.dumps(M,separators=(',',':')))

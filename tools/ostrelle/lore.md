@@ -8,11 +8,7 @@ The sea never rose. A hand under the ground held Ostrelle up, and slowly let go 
 One autumn evening the high city went up into the sky. The streets were too heavy to take, and the sea has them now. Row the fox over what is left, watch for a glint in the water, and dive while your breath lasts.
 
 ## The arrival
-A pier in the mist, at night. The fox walks out along it with a lantern, takes the boat at its end, and rows until the mist closes. It opens again over Ostrelle.
-- Nobody remembers who built this pier, or where the boats went from it.
-- Tonight there was one boat, and no rope holding it.
-- He rowed until he could no longer see the end of his oars.
-- Then it grew light, and there were roofs under the water.
+A pier in the mist, at night. The fox walks out along it with a lantern, takes the boat at its end, and rows until the mist closes. It opens again over Ostrelle, in the north-west. Nothing is said.
 
 ## Places, and what lies there
 
