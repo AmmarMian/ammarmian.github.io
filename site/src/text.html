@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://ammarmian.fr/text"><link rel="icon" href="../favicon.ico"><link rel="stylesheet" href="../engine/text.css">{{ld()}}</head><body>
 <main><p class="up"><a href="../">Back to the tower</a></p><h1>Ammar Mian</h1>{{HOME}}
 <p class="toc"><a href="#cv">CV</a> <a href="#publications">Publications</a> <a href="#students">Students</a> <a href="#projects">Projects</a> <a href="#contact">Contact</a> <a href="#colophon">Colophon</a></p>
-<h2 id="cv">CV</h2>{{cv()}}{{SERVICE}}
+<h2 id="cv">CV</h2>{{cv()}}{{CVPDF.replace('href="','href="../')}}{{SERVICE}}
 <h2 id="publications">Publications</h2>{{ALLBIB.replace('href="','href="../')}}{{pubs_by_year()}}
 <h2 id="students">Students</h2>{{STUDENTS}}
 <h2 id="projects">Projects</h2>{{PROJECTS}}

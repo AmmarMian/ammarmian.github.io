@@ -21,4 +21,9 @@ def turn(n,up,to):put(n,f'''<!DOCTYPE html>
 ''')
 for n in('CV','Students','Contact'):turn(n+'.html','./','#'+n.lower())
 for n,to in dict(about='#cv',publications='#publications',projects='#projects',contact='#contact',now='#students',students='#students',cv='#cv',publication='#publications',student='#students',project='#projects',elsewhere='',settings='#settings',colophon='#colophon').items():turn(n+'/index.html','../',to)
+# the CV as a PDF, from the same words; without Typst on this machine the rest of the site is still built
+import cv
+if cv.make(f'{R}/ammar-mian-cv.pdf'):print('ammar-mian-cv.pdf',os.path.getsize(f'{R}/ammar-mian-cv.pdf')//1024,'KB')
+elif os.environ.get('CI'):sys.exit('no Typst: the CV could not be made')
+else:print('ammar-mian-cv.pdf left out: Typst is not installed (brew install typst)')
 turn('console/index.html','../','old/console')

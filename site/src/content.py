@@ -14,7 +14,7 @@ if os.environ.get('HAL_JSON') and len(HAL)>=len(PUBS)*.9:
         if m and m['v'] and (not p['v'] or p['k']=='Preprint'!=m['k']):p.update(v=m['v'],k=m['k'],y=m['y'])
     _t=lambda t:re.sub(r'\W+','',t.lower());_h={_t(p['t']) for p in PUBS};PUBS=sorted(PUBS+[p for p in OWN if _id(p['u']) not in _by and _t(p['t']) not in _h],key=lambda p:-p['y'])
 one=lambda v:str((v[0] if v else '') if isinstance(v,list) else v or '').strip()
-web=lambda u:u if re.match(r'https?://',u or '') else ''
+web=lambda u:re.sub(r'^https?://hal\.univ-grenoble-alpes\.fr/','https://hal.science/',u) if re.match(r'https?://',u or '') else ''   # that portal's certificate is not trusted everywhere; the archive itself has the same papers
 for p in PUBS:p['d']=dict(_by.get(_id(p['u']),{}));p['u']=web(p['u']) or 'https://hal.science/';p['d']['pdf']=web(p['d'].get('pdf'))
 FIX={'EFFECTS OF CLASS DISTRIBUTION SHIFT IN MULTI-LABEL CLASSIFICATION SPLITS: A STUDY CASE ON BIGEARTHNET':'Effects of class distribution shift in multi-label classification splits: a study case on BigEarthNet',
 'RENYI DIVERGENCES LEARNING FOR EXPLAINABLE CLASSIFICATION OF SAR IMAGE PAIRS':'Rényi divergences learning for explainable classification of SAR image pairs',
@@ -64,6 +64,7 @@ PROJECTS='''<div class="pj"><h3 class="i i-code"><a href="https://yet-another-re
 def pub(p,tag='li'):
     v=(f'<i>{e(p["v"])}</i>'+e(tail(p))+', ') if p['v'] else ''
     return f'<{tag} class="pub" id="{e(key(p))}" data-k="{e(p["k"])}" data-y="{p["y"]}"><a href="{e(p["u"])}" lang="{p["l"]}">{e(p["t"])}</a><span class="au">{authors(p)}</span><span class="ve">{v}{e(p["k"].lower())}</span><span class="ac">{acts(p)}<a class="pl" href="#{e(key(p))}" aria-label="Link to {e(p["t"])}">link</a></span></{tag}>'
+CVPDF='<p class="allbib"><a class="i i-download" href="ammar-mian-cv.pdf">The CV as a PDF, with all publications</a></p>'
 ALLBIB='<p class="allbib"><a class="i i-download" href="publications.bib" download>All of them as one BibTeX file</a></p>'
 def pubs(n=None): return '<ol class="pubs">'+''.join(pub(p) for p in PUBS[:n])+'</ol>'
 def pubs_by_year(attr=lambda y:''):

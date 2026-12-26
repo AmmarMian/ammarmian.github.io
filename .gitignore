@@ -11,6 +11,8 @@ tools/pixel/preview/
 # written by site/src/build.py when working on site/ alone
 site/*.html
 site/*.bib
+site/*.pdf
+site/cv/.words-*
 site/*/index.html
 !site/ostrelle/index.html
 !site/src/index.html
