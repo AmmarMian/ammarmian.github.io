@@ -1,31 +1,41 @@
 /* The game: the fox rows, dives, brings things back. */
 (async()=>{
-const {World,SC,SIN,COS,SURF,TAU,h2}=Drowned,{wrap}=Life,D=DV,IM=DV_IMG,$=i=>document.getElementById(i),q1=s=>document.querySelector(s),box=$('sea'),cv=$('c'),cx=cv.getContext('2d',{alpha:false}),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const {Core,SC,SIN,COS,SURF,TAU,h2}=Drowned,{wrap}=Life,$=i=>document.getElementById(i),q1=s=>document.querySelector(s),box=$('sea'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T0={fins:['Waxed fins','You swim a good deal faster now.',1],reed:['Diver’s reed','Five more seconds under water.',1],jar:['Glow jar','Shake it and the algae shine. The deep is dark no longer.',1],
  hourhand:['The hour hand','It fell from the tower and rolled further than anyone looked.',2],pendulum:['The pendulum','Still swinging a little, in the current.',2],clapper:['The bell’s tongue','Taken down one night so that the children could sleep.',2],
  key:['Orchard key','It opens a gate that is now a gap in a wall.'],mug:['Mended mug','Broken once, mended with gold. The tea is still warm.'],mask:['Player’s mask','It laughed at every performance, including the sad ones.'],candle:['Last candle','It was still lit when you picked it up. Best not to ask.'],musicbox:['Music box','Four notes turn. The fifth is sand.'],letter:['A letter, sealed','The wax has kept a thumbprint. The address has gone.'],toyboat:['Pine boat','Whittled from one piece, by someone in a hurry to float it.'],book_closed:['A Short History of the Tide','The last chapter is wet.'],hourglass:['Slow hourglass','It keeps time under water, only less of it.'],teapot:['Teapot','With its lid. That almost never happens.'],compass:['Stubborn compass','It points to the clock tower and will not discuss north.'],knight:['White knight','The rest of the game is somewhere under the floor.'],crystal:['Warm crystal','Found between two ribs of the whale.'],gem:['Fountain stone','Every coin in the pool was a wish. This was what they wished at.'],vane:['Weathervane','It used to know about wind. Now it knows about currents.'],map:['Harbour map','The red cross marks this very spot. Someone planned ahead.'],telescope:['Brass telescope','The date of the flood is scratched on the second tube.'],ellipsoid:['Glass ellipsoid','Three axes, no two alike. The label reads: the shape of what we do not know.']};
 const PLACES=[['hill','Lantern Hill','The orchard was planted on the only high ground. It still keeps its head above water.',-63,50,30,['fins','key']],['nave','The Long Nave','One spire stands clear of the water. The other gave up first.',1,58,22,['reed','candle']],['rope','Ropewalk','Narrow houses, all of them leaning toward the canal.',38,38,19,['musicbox','letter']],['wood','The Standing Wood','The pines never noticed the flood.',74,56,22,['pendulum','toyboat']],['square','Mosaic Square','Forty tesserae are missing from the floor. They went everywhere.',-6,2,23,['mug','mask']],['library','The Round Library','Half the dome fell in. The shelves held.',-65,3,19,['book_closed','hourglass']],['weir','Weirside','The aqueduct crosses here, when it crosses at all.',-66,-24,20,['jar','teapot']],['rows','The Lower Rows','The ground steps down to the east, and the light with it.',38,-6,20,['compass','knight']],['deep','The Deep','The floor drops away here. Bring a light.',72,-1,25,['clapper','crystal']],['walks','The Queen’s Walks','Hedges clipped by nobody, still square.',-61,-62,26,['hourhand','gem']],['quays','The Fish Quays','The cranes are still holding out their arms.',20,-58,22,['vane','map']],['rock','The Listening Rock','Two instruments: one for the sky, one for the ground.',61,-42,21,['telescope','ellipsoid']]].map(([id,name,line,x,y,r,has])=>({id,name,line,x,y,r,has}));
 const PART=['hourhand','pendulum','clapper'];
-// ---- decode
-const px=(src,three)=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>{const c=document.createElement('canvas');c.width=m.width;c.height=m.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(m,0,0);const d=g.getImageData(0,0,m.width,m.height).data,n=m.width*m.height,o=(three?[0,1,2]:[0]).map(()=>new Uint8Array(n));for(let i=0;i<n;i++)for(let j=0;j<o.length;j++)o[j][i]=d[i*4+j];o[0].W=m.width;o[0].H=m.height;c.width=0;ok(three?o:o[0])};m.onerror=no;m.src=src});
-D.idx=new Uint8Array(D.W*D.H);D.z=new Uint8Array(D.W*D.H);D.fl=new Uint8Array(D.W*D.H);
-for(let i=0;i<4;i++){const [a,b,c]=await px(DV_MAP[i],1),o=i*440*D.W;D.idx.set(a,o);D.z.set(b,o);for(let k=0;k<c.length;k++)D.fl[o+k]=c[k]>>5;DV_MAP[i]=null;await new Promise(r=>setTimeout(r))}
-const NH={boat:32,swim:16,surf:16,leap:16,duck:16,duckling:16,gull:16};for(const k in D.spr){D.spr[k].px=await px(IM['m_'+k]);D.spr[k].nh=NH[k]||1}for(const k in D.fish)D.spr[k]={w:D.fish[k].cell,h:D.fish[k].cell,n:D.fish[k].n,nh:16,px:await px(IM['f_'+k])};
-const [mosC,mosR]=await px(IM.mos,1),big=new Image;big.src=IM.finds32;await big.decode().catch(()=>{});
-D.lit=D.lamps.map(()=>false);const W=World(D),fish=Life.Fish(W),ducks=Life.Ducks(W),gulls=Life.Gulls(),leaves=Life.Leaves(W);
+// ---- fetch: everything at once, and of the map only what lies around the boat before the game begins
+const again=async(f,n=3)=>{for(let i=0;;i++)try{return await f()}catch(e){if(i>=n)throw e;await new Promise(r=>setTimeout(r,600*2**i))}},get=(u,as='blob')=>again(async()=>{const e=window.early&&early[u];if(e)delete early[u];const r=await(e||fetch(u));if(!r.ok)throw Error(u+' '+r.status);return r[as]()});
+const bits=b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).catch(()=>createImageBitmap(b)),big=new Image;big.src='finds.webp';
+const [D,atlasB,mosB]=await Promise.all([get('data.json','json'),get('atlas.webp'),get('mosaic.webp')]);
+D.lit=D.lamps.map(()=>false);const W=Core(D),fish=Life.Fish(W),ducks=Life.Ducks(W),gulls=Life.Gulls(),leaves=Life.Leaves(W);
 // ---- state
 const KEY='ostrelle-below-1',CW=62,CH=54,CS=3,seen=new Uint8Array(CW*CH);let S={found:[],tes:[],met:[],done:0,x:-45.2,y:39.6,a:-.5,t:0};
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}},save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,x:B.x,y:B.y,a:B.a,seen:btoa(String.fromCharCode(...seen))}))}catch{}};
 const old=read();if(old&&old.found){S={...S,...old};try{[...atob(old.seen)].forEach((c,i)=>seen[i]=c.charCodeAt(0))}catch{}delete S.seen}
 const has=k=>S.found.includes(k),B={x:S.x,y:S.y,a:S.a,v:0,p:0,row:0,f:8},F={x:0,y:0,z:SURF,a:0,v:0,p:0,s:0};
-let mode='row',mt=0,t=3.2,day=S.done?200:20,force=null,night=0,playing=false,paused=false,breath=0,fixed=0,here=null,w,h,p,img,vx=0,vy=0,camx=B.x,camy=B.y,camz=SURF,lens=0,last=0,took=[],slow=0,cost=0,frames=0,bumpT=0,tapGoal=null,hintT=0;
+let mode='row',mt=0,t=3.2,day=S.done?200:20,force=null,night=0,playing=false,paused=false,breath=0,fixed=0,here=null,w,h,p,vx=0,vy=0,camx=B.x,camy=B.y,camz=SURF,lens=0,last=0,took=[],slow=0,cost=0,frames=0,bumpT=0,tapGoal=null,hintT=0;
 const rip=[],foam=[],bub=[],swimOut=[],keys={},ptr={on:false,x:0,y:0,t:0};
 const lampsOf=P=>D.lamps.map((l,i)=>i).filter(i=>D.lamps[i][3]<6&&PLACES.reduce((a,b)=>Math.hypot(l0(i)-a.x,l1(i)-a.y)/a.r<=Math.hypot(l0(i)-b.x,l1(i)-b.y)/b.r?a:b)===P),l0=i=>D.lamps[i][0],l1=i=>D.lamps[i][1];
-const light=i=>{if(!D.lit[i]){D.lit[i]=true;W.lamp(D.lamps[i])}};D.lamps.forEach((l,i)=>{if(l[2]>14)light(i)});PLACES.forEach(P=>{if(S.done||P.has.every(has))lampsOf(P).forEach(light)});
-const lay=n=>{const [x0,y0]=D.mos;for(let y=0;y<mosC.H;y++)for(let x=0;x<mosC.W;x++){const r=mosR[y*mosC.W+x];if(r&&r<=n&&r>fixed)D.idx[(y0+y)*D.W+x0+x]=mosC[y*mosC.W+x]}fixed=n};lay(S.tes.length);
+let sea=null,cv=$('c');const light=i=>{if(!D.lit[i]){D.lit[i]=true;sea&&sea.lamp(D.lamps[i])}};D.lamps.forEach((l,i)=>{if(l[2]>14)light(i)});PLACES.forEach(P=>{if(S.done||P.has.every(has))lampsOf(P).forEach(light)});
+const lay=n=>{if(n!==fixed){fixed=n;sea&&sea.lay(n)}};fixed=S.tes.length;
+// ---- the painter: the graphics chip where there is one, else the processor
+const [PW,PH]=D.tile,NX=D.W/PW,NY=D.H/PH,tiles=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)tiles.push({i,j,blob:null,on:false});
+async function paintWith(gl){const [A,M]=await Promise.all([bits(atlasB),bits(mosB)]);let P=null;if(gl)try{P=Sea.gl(D,W,cv,A,M)}catch(e){console.warn(e)}
+  if(!P){if(!Sea.cpu)await again(()=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='sea-cpu.js?v=2';e.onload=ok;e.onerror=no;document.head.append(e)}));const c=cv.cloneNode();cv.replaceWith(c);cv=c;P=Sea.cpu(D,W,cv,A,M)}
+  A.close();M.close();for(const q of tiles)q.on=false;D.lamps.forEach((l,i)=>{if(D.lit[i])P.lamp(l)});if(fixed)P.lay(fixed);cv.addEventListener('webglcontextlost',lost);return P}
+// a phone may take the graphics chip away from a sleeping page: begin again on a new canvas, and without it if that fails twice
+let losses=0;async function lost(e){e.preventDefault();sea=null;base=null;const c=cv.cloneNode();cv.replaceWith(c);cv=c;await new Promise(r=>setTimeout(r,250));sea=await paintWith(++losses<3);w=0;fit();await fill();rest()}
+const far=q=>Math.hypot(Math.max(0,Math.abs((q.i+.5)*PW-vx-w/2)-PW/2),Math.max(0,Math.abs((q.j+.5)*PH-vy-h/2)-PH/2)),seenNow=q=>(q.i+1)*PW>vx-40&&q.i*PW<vx+w+40&&(q.j+1)*PH>vy-40&&q.j*PH<vy+h+40;
+const bring=async q=>{const P=sea;if(q.on||q.busy||!P)return;q.busy=true;try{q.blob=q.blob||await get(`sea/${q.j}${q.i}.webp`);const im=await bits(q.blob);if(sea===P){P.tile(im,q.i*PW,q.j*PH);q.on=true}im.close()}finally{q.busy=false}};
+const fill=()=>Promise.all(tiles.filter(seenNow).map(bring));
+// the rest of the map, nearest first, two pieces at a time
+const rest=async()=>{for(;;){const q=tiles.filter(q=>!q.on&&!q.busy).sort((a,b)=>far(a)-far(b))[0];if(!q)return;await bring(q).catch(()=>new Promise(r=>setTimeout(r,4000)));await new Promise(r=>requestAnimationFrame(r))}};
 // ---- view: one art pixel is a whole number of device pixels
-let grow=0;function fit(){const r=devicePixelRatio||1,dw=Math.round(innerWidth*r),dh=Math.round(innerHeight*r);p=Math.max(1,Math.round(Math.sqrt(dw*dh/168000)))+grow;while(Math.ceil(dw/p)>D.W-8||Math.ceil(dh/p)>D.H-8)p++;w=Math.ceil(dw/p);h=Math.ceil(dh/p);cv.width=w;cv.height=h;cv.style.width=w*p/r+'px';cv.style.height=h*p/r+'px';W.size(w,h);img=new ImageData(new Uint8ClampedArray(W.out.buffer),w,h)}
-fit();addEventListener('resize',()=>{fit();if(book)drawChart();draw()});
+let grow=0;function fit(){const r=devicePixelRatio||1,dw=Math.round(innerWidth*r),dh=Math.round(innerHeight*r);p=Math.max(1,Math.round(Math.sqrt(dw*dh/168000)))+grow;while(Math.ceil(dw/p)>D.W-8||Math.ceil(dh/p)>D.H-8)p++;w=Math.ceil(dw/p);h=Math.ceil(dh/p);cv.style.width=w*p/r+'px';cv.style.height=h*p/r+'px';if(sea)sea.size(w,h)}
+fit();addEventListener('resize',()=>{fit();aim();if(book)drawChart();draw()});
 const under=(sx,sy,zz)=>[(vx+sx-D.W/2)/SC,(-(vy+sy-D.H/2)/SC-zz*COS)/SIN];
 // ---- words
 let pq=0;const place=(a,b)=>{const e=$('place');e.children[0].textContent=a;e.children[1].textContent=b;e.classList.remove('off');clearTimeout(pq);pq=setTimeout(()=>e.classList.add('off'),6200)};
@@ -86,15 +96,15 @@ function step(dt){t+=dt;mt+=dt;if(tapGoal)tapGoal.dt=dt;
 const left=P=>{const n=P.has.filter(k=>!has(k)).length;return n?`${n===1?'One thing':'Two things'} still down there.`:'Nothing left to find here.'};
 function aim(){const [a,b]=W.wp(camx,camy,camz),oy=playing?0:Math.min(h*.22,90);vx=Math.max(0,Math.min(D.W-w,Math.round(a-w/2)));vy=Math.max(0,Math.min(D.H-h,Math.round(b-h/2+oy)))}
 let bl='';function button(){const m=mode==='row'?mend()?'Mend the clock':'Dive':mode==='swim'?'Surface':mode==='leap'?'Surface':'Dive',e=$('act'),dis=mode==='rise'||mode==='back'||mode==='bell'||mode==='leap';if(m+dis!==bl){bl=m+dis;e.textContent=m;e.disabled=dis;e.className=m==='Surface'?'under':m==='Dive'?'':'ready'}}
-function draw(){const top=[],air=[],items=[],glints=[],sw=swimOut.slice(),lights=[],R=Math.max(w,h)/SC*.75+6;
+const top=[],air=[],items=[],glints=[],sw=[],lights=[],rings=[];
+function draw(){if(!sea)return;top.length=air.length=items.length=glints.length=sw.length=lights.length=rings.length=0;for(const f of swimOut)sw.push(f);for(const r of rip)if(r.age>0)rings.push(r);const R=Math.max(w,h)/SC*.75+6;
   const bob=calm?0:Math.round(Math.sin(t*1.7)*.6)/SC;top.push({k:'boat',x:B.x,y:B.y+bob,a:B.a,f:B.f});if(mode==='back')top.push({k:'surf',x:F.x,y:F.y,a:F.a,p:F.p});if(mode==='leap')air.push({k:'leap',x:F.x,y:F.y,z:F.z,a:F.a,f:F.f});if(mode==='swim'||mode==='rise')sw.push({k:'swim',x:F.x,y:F.y,z:F.z,a:F.a,p:F.p});
   ducks.step(stepped,[B],top);gulls.step(stepped,t,air);leaves.step(stepped,t,camx-w/2/SC-4,camx+w/2/SC+4,camy-h/2/SC*1.2-5,camy+h/2/SC*1.2+5,rip,{x:B.x,y:B.y,a:B.a,v:B.v},top);
   const A=mode==='row'||mode==='bell'?B:F,see=mode==='row'?17:26,glint=(x,y,z,i,b,per)=>{const d=Math.hypot(x-A.x,y-A.y);if(d<see)glints.push({x,y,z,p:((t/per+h2(i,3))%1)*4-.4,b:b*(d<see*.6?1:.7)})};
   D.finds.forEach(([k,x,y,z],i)=>{if(!has(k)&&Math.abs(x-camx)<R&&Math.abs(y-camy)<R){items.push({k:'find',f:i,x,y,z});glint(x,y,z,i,6,2.6)}});D.tes.forEach(([x,y,z],i)=>{if(!S.tes.includes(i)&&Math.abs(x-camx)<R&&Math.abs(y-camy)<R){items.push({k:'tes',f:0,x,y,z});glint(x,y,z,i+50,3,3.4)}});
   if(night>0)lights.push({x:B.x+Math.cos(B.a)*2.75,y:B.y+Math.sin(B.a)*2.75,z:SURF+1,r:5.4});const jar=has('jar');if(lens>.3&&jar&&(night>.3||F.z<-2))lights.push({x:F.x,y:F.y,z:F.z,r:7*lens});
-  cx.putImageData(img,0,0,0,0,W.render({vx,vy,t,night,swim:sw,items,top,air,rip:rip.filter(r=>r.age>0),lens:lens>.05?{x:F.x,y:F.y,z:F.z,r:(jar?11:7.5)*lens,cut:jar?5:2.6}:null,lights,bubbles:bub,glints,foam,under:mode==='swim',breath:mode==='swim'?{x:F.x,y:F.y,z:F.z,n:breath,max:maxB(),pulse:breath%1>.7}:null})&&w,h);
-  if(tapGoal||ptr.on&&ptr.far){}}
-let stepped=0;
+  sea.render({vx,vy,t,night,swim:sw,items,top,air,rip:rings,lens:lens>.05?{x:F.x,y:F.y,z:F.z,r:(jar?11:7.5)*lens,cut:jar?5:2.6}:null,lights,bubbles:bub,glints,foam,under:mode==='swim',breath:mode==='swim'?{x:F.x,y:F.y,z:F.z,n:breath,max:maxB(),pulse:breath%1>.7}:null})}
+let stepped=0,pace=60,lag=0,drawn=0;
 // ---- hands
 const at=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height]};
 box.addEventListener('pointerdown',e=>{if(!playing)return;e.preventDefault();box.focus({preventScroll:true});[ptr.x,ptr.y]=at(e);ptr.on=true;ptr.id=e.pointerId;ptr.t=performance.now();ptr.far=false;ptr.sx=ptr.x;ptr.sy=ptr.y;try{box.setPointerCapture(e.pointerId)}catch{}});
@@ -106,7 +116,7 @@ addEventListener('keyup',e=>{delete keys[K[e.code]]});addEventListener('blur',()
 $('act').addEventListener('click',()=>{act();box.focus({preventScroll:true})});
 // ---- chart
 let book=false,base=null;const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-function drawChart(){const m=$('map'),c=m.querySelector('canvas'),r=devicePixelRatio||1,cssW=m.clientWidth,k=Math.max(2,Math.round(r*1.2)),cw=Math.min(D.W/3|0,Math.floor(cssW*r/k)),ch=Math.round(cw*D.H/D.W),s=D.W/cw;if(!base||base.cw!==cw){base=new Uint8Array(cw*ch);base.cw=cw;const L=D.lut[0],P=D.pal;for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){let R=0,g=0,b=0,n=0;for(let j=0;j<4;j++)for(let i=0;i<4;i++){const q=(Math.min(D.H-1,(y+j/4)*s|0))*D.W+((x+i/4)*s|0),o=P[L[W.lev[q]][D.idx[q]]];R+=o[0];g+=o[1];b+=o[2];n++}R/=n;g/=n;b/=n;let bi=0,bd=1e9;for(let q=0;q<84;q++){const o=P[q],d=(o[0]-R)**2+(o[1]-g)**2*1.4+(o[2]-b)**2;if(d<bd){bd=d;bi=q}}base[y*cw+x]=bi}}
+function drawChart(){const m=$('map'),c=m.querySelector('canvas'),r=devicePixelRatio||1,cssW=m.clientWidth,k=Math.max(2,Math.round(r*1.2)),cw=Math.min(D.W/3|0,Math.floor(cssW*r/k)),ch=Math.round(cw*D.H/D.W),s=D.W/cw;const n=tiles.filter(q=>q.on).length;if(sea&&(!base||base.cw!==cw||base.n!==n)){base=sea.chart(cw,ch);base.cw=cw;base.n=n}if(!base)return;
   c.width=cw;c.height=ch;const g=c.getContext('2d'),I=g.createImageData(cw,ch),o=I.data;const sv=(a,b)=>a<0||b<0||a>=CW||b>=CH?0:seen[b*CW+a];
   for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const X=((x+.5)*s-D.W/2)/SC,Y=(-((y+.5)*s-D.H/2)/SC-3*COS)/SIN,a=(X+93)/CS-.5,b=(Y+80)/CS-.5,i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,e=(sv(i,j)*(1-u)+sv(i+1,j)*u)*(1-v)+(sv(i,j+1)*(1-u)+sv(i+1,j+1)*u)*v,q=(y*cw+x)*4;let C;if(e*1.1>(BAY[(y&3)*4+(x&3)]+.5)/16)C=D.pal[base[y*cw+x]];else C=D.pal[(y%12===Math.round(3+1.4*Math.sin(x*.32+Math.floor(y/12)*2))&&((x+Math.floor(y/12)*17)%46)<16)?14:15];o[q]=C[0];o[q+1]=C[1];o[q+2]=C[2];o[q+3]=255}
   g.putImageData(I,0,0);const pt=(x,y,z)=>{const [a,b]=W.wp(x,y,z);return [Math.round(a/s),Math.round(b/s)]},mk=(X,Y,rows,col)=>rows.forEach((l,j)=>[...l].forEach((ch,i)=>{if(col[ch]){g.fillStyle=col[ch];g.fillRect(X+i-(l.length>>1),Y+j-(rows.length>>1),1,1)}}));
@@ -122,11 +132,15 @@ function shut(){book=paused=false;$('book').classList.remove('on');$('book').set
 $('chart').onclick=open;$('shut').onclick=shut;$('snd').onclick=()=>$('snd').textContent=Snd.toggle()?'Turn sound off':'Turn sound on';
 $('sky').onclick=()=>{const n=force??(day>215&&day<340?1:0);if(S.done)force=1-n;else{force=null;day=n?0:216}shut()};
 $('again').onclick=()=>{if($('again').textContent==='Start over'){$('again').textContent='Lose everything and start over?';return}try{localStorage.removeItem(KEY)}catch{}stop=true;location.reload()};
-let stop=false;addEventListener('pagehide',()=>{if(playing&&!stop)save()});setInterval(()=>{if(playing&&!paused&&!stop&&mode==='row')save()},8000);
+let stop=false;document.addEventListener('visibilitychange',()=>Snd.hush(document.hidden));addEventListener('pagehide',()=>{if(playing&&!stop)save()});setInterval(()=>{if(playing&&!paused&&!stop&&mode==='row')save()},8000);
 // ---- run
-window.__dv={B,F,S,D,W,rip,get mode(){return mode},set mode(m){mode=m},get view(){return {vx,vy,w,h,p}},act,take,PLACES,cost:()=>cost,set night(v){force=v;night=v},get breath(){return breath},set breath(v){breath=v},tick(n,dt=1/24){for(let i=0;i<n;i++){stepped=dt;step(dt)}stepped=0;draw()},jump(x,y){B.x=camx=x;B.y=camy=y;B.v=0},hold(v){paused=v},light,open,finale,near};
-for(let i=0;i<30;i++)step(1/12);draw();
+window.__dv={B,F,S,D,W,rip,get mode(){return mode},set mode(m){mode=m},get view(){return {vx,vy,w,h,p}},get sea(){return sea},get canvas(){return cv},get pace(){return pace},frames:()=>drawn,tiles,fill,act,take,PLACES,cost:()=>cost,set night(v){force=v;night=v},get breath(){return breath},set breath(v){breath=v},tick(n,dt=1/24){for(let i=0;i<n;i++){stepped=dt;step(dt)}stepped=0;draw()},jump(x,y){B.x=camx=x;B.y=camy=y;B.v=0},hold(v){paused=v},light,open,finale,near};
+for(let i=0;i<30;i++)step(1/12);if(calm)pace=30;
+sea=await paintWith(true);fit();await fill();draw();rest();rest();
 $('go').disabled=false;$('go').textContent=old&&old.found?'Row on':'Row out';
 $('go').onclick=()=>{playing=true;S.met=S.met||[];here=null;$('start').classList.add('off');$('tools').hidden=false;$('act').hidden=false;count();box.focus({preventScroll:true});if(!S.dived)setTimeout(()=>hint(matchMedia('(pointer:coarse)').matches?'Hold a finger on the water. The fox rows toward it.':'Hold the mouse on the water, or use the arrow keys. Space dives.',7000),1500)};
-const FPS=30;(function loop(now){requestAnimationFrame(loop);if(now-last<1000/FPS-4)return;const dt=Math.min(.07,(now-last)/1000||0);last=now;if(document.hidden||paused||window.__still)return;const a=performance.now();stepped=dt;step(dt);draw();cost+=((performance.now()-a)-cost)*.05;if(++frames>90&&cost>30&&grow<2){grow++;fit();frames=0;cost=0}})(0);
+/* 60 drawings a second while something is going on, 30 when the boat only drifts. A machine that cannot follow gets 30 for good, then bigger pixels. */
+(function loop(now){requestAnimationFrame(loop);const busy=playing&&(mode!=='row'||Math.abs(B.v)>.15||ptr.on||tapGoal||keys.l||keys.r||keys.u||keys.d),fps=busy?pace:30;if(now-last<1000/fps-4)return;const gap=now-last,dt=Math.min(.07,gap/1000||0);last=now;if(document.hidden||paused||!sea||window.__still){lag=0;frames=0;return}
+  const a=performance.now();stepped=dt;step(dt);draw();drawn++;cost+=((performance.now()-a)-cost)*.05;if(gap<250&&fps===pace)lag+=(gap-lag)*.05;
+  if(++frames>90){if(pace===60&&(lag>23||cost>9)){pace=30;frames=0;lag=0}else if(pace===30&&(cost>30||fps===pace&&lag>48)&&grow<2){grow++;fit();aim();frames=0;cost=0;lag=0}}})(0);
 })().catch(e=>{console.error(e);document.getElementById('go').textContent='The sea did not load. Try again';document.getElementById('go').disabled=false;document.getElementById('go').onclick=()=>location.reload()});

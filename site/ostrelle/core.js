@@ -1,0 +1,44 @@
+/* What both painters share: the measures of the world, and the grid the boat, the fish and the leaves steer by. */
+(function(G){
+const SIN=.8988,COS=.4384,SC=13,SURF=13,TAU=Math.PI*2,WET=200;
+const h2=(x,y)=>{const s=Math.sin(x*12.9898+y*78.233)*43758.5453;return s-Math.floor(s)};
+const levelOf=d=>d<=0?0:d<2?.9+d*.1:Math.min(8.4,1.1+Math.pow((d-2)/19,1.3)*7);
+function Core(D){
+  const {W,H}=D,wp=(x,y,zz)=>[x*SC+W/2,H/2-(y*SIN+zz*COS)*SC];
+  // distance to the nearest obstacle at the water line, and the height of the ground (world grid, 4 cells a unit)
+  const GX=93,GY=80,GR=4,gw=GX*2*GR,gh=GY*2*GR,top=new Uint8Array(gw*gh),dist=new Float32Array(gw*gh);
+  for(let k=0;k<top.length;k++){const v=D.grid.charCodeAt(k)-40;top[k]=v;dist[k]=v>196?0:99}D.grid=null;
+  // ground hidden behind tall things takes the height of the first open ground beyond it
+  for(let a=0;a<gw;a++){let v=0;for(let b=gh-1;b>=0;b--){const k=b*gw+a;if(top[k])v=top[k];else top[k]=v||1}}
+  {const s2=1.4142;for(let b=0;b<gh;b++)for(let a=0;a<gw;a++){const i=b*gw+a;let v=dist[i];if(!v)continue;if(a)v=Math.min(v,dist[i-1]+1);if(b){v=Math.min(v,dist[i-gw]+1);if(a)v=Math.min(v,dist[i-gw-1]+s2);if(a<gw-1)v=Math.min(v,dist[i-gw+1]+s2)}dist[i]=v}
+   for(let b=gh-1;b>=0;b--)for(let a=gw-1;a>=0;a--){const i=b*gw+a;let v=dist[i];if(!v)continue;if(a<gw-1)v=Math.min(v,dist[i+1]+1);if(b<gh-1){v=Math.min(v,dist[i+gw]+1);if(a<gw-1)v=Math.min(v,dist[i+gw+1]+s2);if(a)v=Math.min(v,dist[i+gw-1]+s2)}dist[i]=v}}
+  const clear=(x,y)=>{const a=(x+GX)*GR-.5,b=(y+GY)*GR-.5,i=Math.floor(a),j=Math.floor(b);if(i<0||j<0||i>=gw-1||j>=gh-1)return 0;const u=a-i,v=b-j,k=j*gw+i;return((dist[k]*(1-u)+dist[k+1]*u)*(1-v)+(dist[k+gw]*(1-u)+dist[k+gw+1]*u)*v)/GR};
+  const slope=(x,y)=>{const e=.3,a=clear(x+e,y)-clear(x-e,y),b=clear(x,y+e)-clear(x,y-e),m=Math.hypot(a,b)||1;return[a/m,b/m]};
+  const floor=(x,y)=>{const a=Math.floor((x+GX)*GR),b=Math.floor((y+GY)*GR);return a<0||b<0||a>=gw||b>=gh?-12:(top[b*gw+a]-1)/8-12};
+  return{W,H,wp,clear,slope,floor}}
+/* the net of light on the sea bed: where its cells are at step t of 48 */
+const CN=128,CT=48,CC=6,cells=t=>{const q=CN/CC,p=t/CT*TAU,o=new Float32Array(CC*CC*2);for(let j=0;j<CC;j++)for(let i=0;i<CC;i++){const s=h2(i,j+3)<.5?1:-1,k=(j*CC+i)*2;o[k]=(i+.5+.36*Math.cos(s*p+h2(i,j)*TAU)+.12*Math.cos(2*p+h2(j,i+5)*TAU))*q;o[k+1]=(j+.5+.36*Math.sin(s*p+h2(i+9,j)*TAU)+.12*Math.sin(-2*p+h2(j+2,i)*TAU))*q}return o};
+const RN=64,ripple=()=>{const r=new Int8Array(RN*RN);for(let y=0;y<RN;y++)for(let x=0;x<RN;x++){const u=x/RN*TAU,v=y/RN*TAU;r[y*RN+x]=Math.round(50*(Math.sin(v*3+Math.sin(u)*1.3)+Math.sin(v*2-u+Math.sin(u*2+v)*.9)))}return r};
+/* the level of depth (0-8) of a height: by itself, for the plain ramps, and on lighter ground. LEV[kind][z] */
+const LEV=(()=>{const T=[0,1,2,3].map(()=>new Uint8Array(256));for(let z=0;z<256;z++){const d=SURF-(z/8-12),l0=Math.floor(levelOf(d)+.3);for(let k=0;k<4;k++){let l=l0;if(d>.9&&l<3)l=d<7.6&&(k&1)?2:3;if(k&2&&l>0)l=Math.max(d>1.3?2:1,l-2);T[k][z]=Math.min(8,l)}}return T})(),PLAIN=r=>r===3||r===4||r===5||r===10||r===11;
+const LIT=[60,62,72,84,98,120,150,190,256],BASE=[72,42,66,30];
+/* every blade of weed, sorted into squares of 128 pixels: x, y, length, foot, two phases, lean, steps, colour, number, thin, plant x, plant y */
+const BL=13,blades=(D,wp)=>{const B=new Map();for(const [gx,gy,gz,gh,k,sd] of D.weeds){const [a,b]=wp(gx,gy,gz),key=(a>>7)+(b>>7)*64,L=B.get(key)||B.set(key,[]).get(key),nb=k===2?5:4+(sd*4|0);for(let j=0;j<nb;j++){const r1=h2(sd*91+j,3),r2=h2(sd*57+j,8),l=gh*(.55+.6*r1);L.push(a+(r2-.5)*7,b+(h2(j,sd*31)-.5)*5,l,gz,sd*6+j*.9+gx*.35,gx*.2+gy*.3,(r2-.5)*6,Math.ceil(l*SC*.9),BASE[k],j,k===2?1:0,gx,gy)}}for(const [k,v] of B)B.set(k,Float32Array.from(v));return B};
+const push=(o,gx,gy)=>{const dx=gx-o.x,dy=gy-o.y,d=Math.hypot(dx,dy);return d<2.2?dx/(d+.2)*(2.2-d)*7:0};
+/* the small marks drawn last, the same for both painters: X, Y, where to look, colour, what to look for, height */
+const marks=(D,wp,st,w,h,out)=>{const vx=st.vx|0,vy=st.vy|0,t=st.t,P=12.8,n=st.night||0;let k=0;
+  /* look: 1 nothing on the surface at the looking place, 2 nothing higher there on the bed, 4 no stone higher there, 8 nothing on the surface at the mark itself */
+  const put=(X,Y,c,tx,ty,f,z)=>{if(X<0||Y<0||X>=w||Y>=h||k+8>out.length)return;out[k]=X;out[k+1]=Y;out[k+2]=tx;out[k+3]=ty;out[k+4]=c;out[k+5]=f;out[k+6]=Math.floor(z);k+=8};
+  if(n>.5)for(let q=0;q<D.lamps.length;q++){if(!D.lit[q])continue;const [lx,ly,lz]=D.lamps[q],[a,b]=wp(lx,ly,lz),X=Math.round(a-vx),Y=Math.round(b-vy);if(X<3||Y<3||X>=w-3||Y>=h-3)continue;const big=Math.sin(t*4.4+q*2)>-.3;for(let j=-3;j<4;j++)for(let i=-3;i<4;i++){const d=Math.abs(i)+Math.abs(j)*1.1;if(d<(big?3.4:2.4))put(X+i,Y+j,d<1.2?35:d<2.3?34:33,X,Y,3,(lz+12)*8+8)}}
+  for(const f of st.foam){const [a,b]=wp(f.x,f.y,SURF),X=Math.round(a-vx),Y=Math.round(b-vy);if(X<1||Y<0||X>=w-1||Y>=h)continue;const c=n>.5?5:f.c;put(X,Y,c,X,Y,5,WET-1);if(f.r>1)put(X+1,Y,c,X,Y,13,WET-1)}
+  for(const o of st.bubbles){const [a,b]=wp(o.x,o.y,o.z),X=Math.round(a-vx),Y=Math.round(b-vy);if(X<3||Y<3||X>=w-3||Y>=h-3)continue;const z=(o.z+12)*8+6,c=o.z>9?59:o.z>3?53:52,dot=(i,j,c)=>put(X+i,Y+j,c,X,Y,3,z);if(o.s<1.5)dot(0,0,c);else if(o.s<2.5){dot(0,-1,c);dot(-1,0,c);dot(1,0,c-1);dot(0,1,c-1)}else{dot(-1,-2,c);dot(0,-2,c);dot(-2,-1,c);dot(-2,0,c);dot(1,-1,c-1);dot(1,0,c-1);dot(0,1,c-1);dot(-1,1,c-1);dot(-1,-1,59)}}
+  if(!st.under){const T=t/P;for(let gy=Math.floor(vy/9);gy<(vy+h)/9+1;gy++)for(let gx=Math.floor(vx/14);gx<(vx+w)/14+1;gx++){const r3=h2(gy,gx+3);if(r3<.35)continue;const sw=Math.sin(gx*.33-gy*.21+TAU*T)+Math.sin(gx*.13+gy*.37-TAU*T*2+1.4)+.6*Math.sin(gx*.5+gy*.11+TAU*T);if(sw<1.14)continue;const r=h2(gx,gy+7),v=sw*.5+Math.sin(((T*(4+(r3*3|0))+r)%1)*TAU)*.75;if(v<1.32)continue;const L=v>1.75?4:v>1.5?3:1,X=Math.round(gx*14+r*13)-vx,Y=Math.round(gy*9+r3*8)-vy;for(let q=0;q<L;q++){const x=X+q-(L>>1);put(x,Y,n>.5?(q===0||q===L-1?4:5):q===0||q===L-1?53:17,x,Y,5,WET-1)}}}
+  for(const g of st.glints){const [a,b]=wp(g.x,g.y,g.z+.4),X=Math.round(a-vx),Y=Math.round(b-vy);if(X<0||Y<0||X>=w||Y>=h)continue;const s=Math.round(Math.sin(g.p*Math.PI)*g.b),z=(g.z+12)*8+14;if(s<0||g.p<=0||g.p>=1)continue;put(X,Y,35,X,Y,5,z);for(let q=1;q<=s;q++){const c=q===s?34:35;put(X+q,Y,c,X,Y,5,z);put(X-q,Y,c,X,Y,5,z);put(X,Y+q,c,X,Y,5,z);put(X,Y-q,c,X,Y,5,z)}}
+  const first=k/8;
+  // breath: a row of bubbles over the diver
+  if(st.breath){const [a,b]=wp(st.breath.x,st.breath.y,st.breath.z),m=st.breath.max,j=st.breath.n,X0=Math.round(a-vx-m*3+1),Y0=Math.round(b-vy-25);for(let q=0;q<m;q++){const X=X0+q*6,Y=Y0-(q<j&&q===Math.ceil(j)-1&&st.breath.pulse?1:0),full=q<j,low=j<=3,c=full?(low?28:17):43;for(let e=0;e<16;e+=2)put(X+RING[e],Y+RING[e+1],c,0,0,0,0);if(full){const d=low?27:52;put(X+2,Y+1,d,0,0,0,0);put(X+1,Y+2,d,0,0,0,0);put(X+2,Y+2,d,0,0,0,0);put(X+1,Y+1,17,0,0,0,0)}}}
+  return[first,k/8]},RING=[1,0,2,0,0,1,0,2,3,1,3,2,1,3,2,3];
+/* where a sprite lies on the screen and which of its pictures shows */
+const head=(a,n)=>((Math.round(a/TAU*n)%n)+n)%n,place=(D,wp,o,vx,vy,w,h)=>{const s=D.spr[o.k],a=o.x*SC+D.W/2,b=D.H/2-(o.y*SIN+(o.z??SURF)*COS)*SC;o.sx=Math.round(a-vx-s.w/2);o.sy=Math.round(b-vy-s.h/2);o.on=o.sx>-s.w-40&&o.sy>-s.h-60&&o.sx<w+20&&o.sy<h+20;o.oy=s.ay+(s.nh>1?head(o.a||0,s.nh)*s.h:0);o.ox=s.ax+((((o.f??Math.floor((o.p||0)*s.n))%s.n)+s.n)%s.n)*s.w;return o.on};
+G.Drowned={Core,LEV,PLAIN,LIT,BL,blades,push,SC,SIN,COS,SURF,TAU,WET,h2,levelOf,CN,CT,CC,cells,RN,ripple,marks,place};
+})(typeof module!=='undefined'?module.exports:window);

@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>What Ostrelle Left Below</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23e86518' d='M2 3h4v2H2zM0 2h1v1H0zM1 3h1v2H1zM0 5h1v1H0z'/%3E%3C/svg%3E">
+<script>/* asked for before anything else */window.early={};for(const u of['data.json','atlas.webp','mosaic.webp'])(early[u]=fetch(u)).catch(()=>{})</script>
 <style>
 @font-face{font-family:Cormorant;src:url(cormorant-latin-wght-normal.woff2) format("woff2");font-weight:300 700}
 @font-face{font-family:Cormorant;src:url(cormorant-latin-wght-italic.woff2) format("woff2");font-weight:300 700;font-style:italic}
@@ -54,5 +55,5 @@ h1{font:300 clamp(42px,6.2vw,88px)/.94 Cormorant,serif;letter-spacing:-.022em;ma
 <div id="hint" class="off" role="status"></div>
 <section id="start"><div><h1>What Ostrelle Left Below</h1><p>The city went up into the sky and forgot a few things. Row the fox over the drowned streets, watch for a glint in the water, and dive while your breath lasts.</p><p><a class="home" href="../">Back to the island</a></p></div><button id="go" disabled>Filling the sea</button></section>
 <section id="book" aria-label="Chart and finds" aria-hidden="true"><header><h2>Chart</h2><button id="shut">Back to the boat</button></header><div id="map"><canvas></canvas></div><p id="sum"></p><div id="finds"></div><div id="opts"><button class="plain" id="snd">Turn sound on</button><button class="plain" id="sky">Wait for night</button><button class="plain" id="again">Start over</button><a class="home" href="../">Back to the island</a></div></section>
-<script src="engine.js"></script><script src="life.js"></script><script src="sound.js"></script><script src="data.js"></script><script src="map0.js"></script><script src="map1.js"></script><script src="map2.js"></script><script src="map3.js"></script><script src="game.js"></script>
+<script src="core.js?v=2"></script><script src="sea-gl.js?v=2"></script><script src="life.js?v=2"></script><script src="sound.js?v=2"></script><script src="game.js?v=2"></script>
 </body></html>
