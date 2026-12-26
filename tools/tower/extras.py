@@ -55,7 +55,17 @@ def code(m,k):
         for x in range(a,min(34,a+n)):
             if m[y+(x>32),x]==48:m[y+(x>32),x]=c
     return m
-add={'colibri':(24,[bird(w) for w in(UP,MID,DOWN,MID)]),'glow_s1':(1,[glow(39,39,.5)]),'glow_s2':(1,[glow(39,39,.85)]),'glow_b1':(1,[glow(95,53,.45)]),'glow_b2':(1,[glow(95,53,.8)]),'fox_code':(8,[code(m,k//2) for k,m in enumerate(fr)]),'desk':(4,[code(alone(fr[0]),k) for k in range(8)])}
+# the fox who codes is the small fox who walks the island, seated: same head, same size. Only his arm is new, and it types
+SIT=Image.open(P+'/world/fox_s_sit.png').convert('RGBA');DX,DY=6,13
+def coder(k):
+    m=alone(fr[0]);a=np.array(SIT.crop(((3+(k//6)%3)*23,0,(4+(k//6)%3)*23,25))).astype(int);up=k%2
+    for y in range(25):
+        for x in range(23):
+            if a[y,x,3]>127 and y+DY<38:m[y+DY,x+DX]=near(a[y,x,:3])
+    w=[near(np.array(c)) for c in((133,37,49),(232,101,24),(84,42,42),(48,25,40))]
+    for y,x,c in((17,17,1),(18,17,1),(18,18,1),(19,18,1),(19,19,2),(20-up,20,2),(20-up,21,3),(16,17,0),(17,18,0),(20,18,0),(18,19,0)):m[y+DY,x+DX]=w[c]
+    return m
+add={'colibri':(24,[bird(w) for w in(UP,MID,DOWN,MID)]),'glow_s1':(1,[glow(39,39,.5)]),'glow_s2':(1,[glow(39,39,.85)]),'glow_b1':(1,[glow(95,53,.45)]),'glow_b2':(1,[glow(95,53,.8)]),'fox_code':(8,[code(coder(k),k//2) for k in range(18)]),'desk':(4,[code(alone(fr[0]),k) for k in range(8)])}
 Z=np.zeros((400,1024),np.uint8);x=y=rh=0
 for n,(fps,ms) in add.items():
     f=[]
