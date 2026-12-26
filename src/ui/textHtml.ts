@@ -141,7 +141,7 @@ export function textPageHtml(base = ''): string {
         <h1>Ammar Mian</h1>
         <p class="tp-dek">${esc(PROFILE.role)} at ${esc(PROFILE.affiliation)}, working on ${esc(PROFILE.research)}.</p>
         <p class="tp-now"><b>This year</b>${esc(PROFILE.currently)}</p>
-        <p class="tp-by"><a href="mailto:${esc(CONTACT.email)}">${esc(CONTACT.email)}</a><span>·</span>${ext(CONTACT.hal, 'HAL')}<span>·</span>${ext(CONTACT.github, 'GitHub')}</p>
+        <p class="tp-by">${esc(CONTACT.email)}<span>·</span>${ext(CONTACT.hal, 'HAL')}<span>·</span>${ext(CONTACT.github, 'GitHub')}</p>
       </header>
 
       <section id="career">
@@ -168,7 +168,7 @@ ${studentSections}
       <section id="contact">
         <h2><span>4</span>Contact</h2>
         <dl class="tp-dl">
-          <dt>Email</dt><dd><a href="mailto:${esc(CONTACT.email)}">${esc(CONTACT.email)}</a></dd>
+          <dt>Email</dt><dd>${esc(CONTACT.email)}</dd>
           <dt>Office</dt><dd>${esc(CONTACT.office)}</dd>
           <dt>HAL</dt><dd>${ext(CONTACT.hal, 'search results')}</dd>
           <dt>GitHub</dt><dd>${ext(CONTACT.github, CONTACT.github.replace(/^https:\/\//, ''))}</dd>
@@ -288,7 +288,7 @@ export function noscriptHtml(base = ''): string {
       <li><a href="${esc(base)}/text">Text version — full CV, publications, projects and contact</a></li>
       <li>${ext(CONTACT.hal, 'Publications on HAL')}</li>
       <li>${ext(CONTACT.github, 'GitHub')}</li>
-      <li><a href="mailto:${esc(CONTACT.email)}">${esc(CONTACT.email)}</a></li>
+      <li>${esc(CONTACT.email)}</li>
     </ul>
   </main>`;
 }

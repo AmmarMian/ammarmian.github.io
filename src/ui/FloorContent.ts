@@ -453,7 +453,7 @@ export class FloorContent {
     const ul = document.createElement('ul');
     ul.className = 'contact-list';
     ul.innerHTML = `
-      <li><span class="contact-label">Email</span><a href="mailto:${CONTACT.email}">${CONTACT.email}</a></li>
+      <li><span class="contact-label">Email</span>${CONTACT.email}</li>
       <li><span class="contact-label">Office</span><span>${escapeHtml(CONTACT.office)}</span></li>
       <li><span class="contact-label">HAL</span><a href="${CONTACT.hal}" target="_blank" rel="noopener">search results</a></li>
       <li><span class="contact-label">GitHub</span><a href="${CONTACT.github}" target="_blank" rel="noopener">${CONTACT.github.replace(/^https:\/\//, '')}</a></li>

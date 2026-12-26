@@ -118,7 +118,7 @@ const OPEN_TARGETS: Record<string, string> = {
   github: CONTACT.github,
   hal: CONTACT.hal,
   site: CONTACT.website,
-  email: `mailto:${CONTACT.email}`,
+  email: `mailto:${CONTACT.email.replace(' at ', '@')}`,
   text: `${BASE}/text`,
 };
 
@@ -618,7 +618,7 @@ export const COMMANDS: Record<string, Command> = {
     examples: ['mail', 'mail Question about SPDnet'],
     run(args, ctx) {
       const subject = args.join(' ').replace(/^["“']|["”']$/g, '').trim();
-      const href = `mailto:${CONTACT.email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+      const href = `mailto:${CONTACT.email.replace(' at ', '@')}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
       window.open(href, '_self');
       ctx.print(`opening a mail to ${CONTACT.email}${subject ? ` — "${subject}"` : ''}…`, 'ok');
       ctx.print('nothing happening? `copy email` puts the address on the clipboard.', 'dim');
@@ -634,7 +634,7 @@ export const COMMANDS: Record<string, Command> = {
     async run(args, ctx) {
       const what = args[0]?.toLowerCase();
       if (what === 'email' || what === 'mail') {
-        ctx.print((await copyText(CONTACT.email)) ? `${CONTACT.email} copied.` : CONTACT.email, 'ok');
+        ctx.print((await copyText(CONTACT.email.replace(' at ', '@'))) ? `${CONTACT.email} copied.` : CONTACT.email, 'ok');
         return;
       }
       if (what === 'link' || what === 'url') return COMMANDS.share.run([], ctx);

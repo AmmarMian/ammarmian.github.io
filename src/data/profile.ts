@@ -24,7 +24,7 @@ export const PROFILE = {
 } as const;
 
 export const CONTACT = {
-  email: 'ammar.mian@univ-smb.fr',
+  email: 'ammar.mian at univ-smb.fr',
   office: 'LISTIC, Polytech Annecy-Chambéry, Université Savoie Mont-Blanc, Annecy',
   hal: 'https://hal.science/search/index/?q=*&authIdHal_s=ammar-mian',
   github: 'https://github.com/ammarmian',

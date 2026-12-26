@@ -1,4 +1,4 @@
-"""python3 tools/tower/extras.py PACK : adds to the tower's sheet the hummingbird, the fox at the old computer, and two soft glows.
+"""python3 tools/tower/extras.py PACK : adds to the tower's sheet the hummingbird, the fox at the old computer, and soft glows.
 PACK is the folder of the Paper & Pixel sprites. Can be run again: what it added before is replaced."""
 import sys,os,json
 import numpy as np
@@ -35,6 +35,18 @@ def bird(w):
     return outline(np.array([[K.get(c,-1) for c in r] for r in b]))
 def glow(w,h,f):
     B=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16+.03;y,x=np.mgrid[0:h,0:w];d=np.hypot((x-(w-1)/2)/(w/2),(y-(h-1)/2)/(h/2));a=np.clip(1-d,0,1)**1.5*f;m=np.where(a>B[y%4,x%4],np.where(a>.62,35,np.where(a>.34,34,33)),-1);return m
+# a ring of light round something painted, and a small star that opens and closes
+def halo(w,h):
+    B=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16+.03;y,x=np.mgrid[0:h,0:w];d=np.hypot((x-(w-1)/2)/(w/2),(y-(h-1)/2)/(h/2));a=np.clip(1-abs(d-.66)/.34,0,1)*.8;return np.where(a>B[y%4,x%4],np.where(a>.6,35,np.where(a>.35,34,33)),-1)
+def star(r):
+    m=np.full((9,9),-1);c=4
+    for i in range(r+1):
+        for y,x in((c+i,c),(c-i,c),(c,c+i),(c,c-i)):m[y,x]=35 if i<r or r<2 else 34
+    if r==4:
+        for y,x in((3,3),(3,5),(5,3),(5,5)):m[y,x]=34
+    return outline(m)*(outline(m)!=OUT)+near(np.array((150,78,30)))*(outline(m)==OUT)
+def disc(w,h,c):
+    y,x=np.mgrid[0:h,0:w];return np.where(np.hypot((x-(w-1)/2)/(w/2),(y-(h-1)/2)/(h/2))<1,c,-1)
 def half(im):
     a=np.array(im.convert('RGBA')).astype(int);h,w=a.shape[:2];a=np.pad(a,((h%2,0),(0,w%2),(0,0)));h,w=a.shape[0]//2,a.shape[1]//2;m=np.full((h,w),-1)
     for y in range(h):
@@ -65,7 +77,7 @@ def coder(k):
     w=[near(np.array(c)) for c in((133,37,49),(232,101,24),(84,42,42),(48,25,40))]
     for y,x,c in((17,17,1),(18,17,1),(18,18,1),(19,18,1),(19,19,2),(20-up,20,2),(20-up,21,3),(16,17,0),(17,18,0),(20,18,0),(18,19,0)):m[y+DY,x+DX]=w[c]
     return m
-add={'colibri':(24,[bird(w) for w in(UP,MID,DOWN,MID)]),'glow_s1':(1,[glow(39,39,.5)]),'glow_s2':(1,[glow(39,39,.85)]),'glow_b1':(1,[glow(95,53,.45)]),'glow_b2':(1,[glow(95,53,.8)]),'fox_code':(8,[code(coder(k),k//2) for k in range(18)]),'desk':(4,[code(alone(fr[0]),k) for k in range(8)])}
+add={'colibri':(24,[bird(w) for w in(UP,MID,DOWN,MID)]),'glow_s1':(1,[glow(39,39,.5)]),'glow_s2':(1,[glow(47,47,1.15)]),'glow_b1':(1,[glow(95,53,.45)]),'glow_b2':(1,[glow(103,59,1.1)]),'glow_h':(1,[halo(57,49)]),'glow_d':(1,[disc(43,39,35)]),'glow_e':(1,[disc(27,25,35)]),'glow_k':(7,[star(r) for r in(0,1,2,4,2,1)]),'fox_code':(8,[code(coder(k),k//2) for k in range(18)]),'desk':(4,[code(alone(fr[0]),k) for k in range(8)])}
 Z=np.zeros((400,1024),np.uint8);x=y=rh=0
 for n,(fps,ms) in add.items():
     f=[]

@@ -611,7 +611,7 @@ tower.bindRooms({
   onContact: () => navigate('contact'),
   onColophon: () => panel.openColophon(),
   channels: [
-    { label: `Write to the keeper — ${CONTACT.email}`, open: () => { window.location.href = `mailto:${CONTACT.email}`; } },
+    { label: `Write to the keeper — ${CONTACT.email}`, open: () => { window.location.href = `mailto:${CONTACT.email.replace(' at ', '@')}`; } },
     { label: 'The open archive — everything on HAL', open: () => window.open(CONTACT.hal, '_blank', 'noopener') },
     { label: 'The workshop — code on GitHub', open: () => window.open(CONTACT.github, '_blank', 'noopener') },
     { label: 'Where he is found — the tower itself', open: () => navigate('contact') },
