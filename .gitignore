@@ -15,5 +15,6 @@ site/*.pdf
 site/cv/.words-*
 site/*/index.html
 !site/ostrelle/index.html
+!site/journey/index.html
 !site/src/index.html
 __pycache__/
