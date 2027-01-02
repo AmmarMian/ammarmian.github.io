@@ -10,6 +10,10 @@ const float SC=${SC}.,SIN=${SIN},COS=${COS};const int WET=${WET};const ivec2 RG=
 #define wr(m) ((m)-uB-ivec2(greaterThanEqual((m)-uB,RG))*RG)
 uniform int uDrop;uniform ivec2 uJolt;
 int hz(ivec4 m){int h=m.b&3;return h==0?m.g:h==1?m.g+256:m.g-256;}
+/* while it rises the water is not level: it comes from the side of the sea, in tongues, and every few seconds it draws back a little. uFl: how far down it still is, the time, and the place it comes from */
+uniform vec4 uFl;
+float fh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float fn_(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+1.),f.x),f.y);}
+float lvl(ivec2 m){if(uDrop<=0)return float(WET);vec2 p=vec2(m),q=uFl.zw-p;float k=min(1.,uFl.x/45.),s=max(0.,q.x+q.y*.3),n=fn_(p/95.)*9.+fn_(p/31.+7.)*3.;return float(WET)-uFl.x-k*(s*.030+n+1.3*sin(uFl.y*2.1-s*.011+fn_(p/140.)*5.)+1.3);}
 `;
 const FULL=`void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}`;
 const BAY=`float bay(ivec2 p){int x=p.x&3,y=p.y&3,a=x^y;return (float(((a&1)<<3)|((y&1)<<2)|((a&2))|((y&2)>>1))+.5)/16.;}
@@ -41,7 +45,7 @@ top:[QUAD,`uniform sampler2D uMap,uAt;uniform ivec2 uV;uniform float uH;flat in 
 void main(){ivec2 q=ivec2(gl_FragCoord.xy);int v=F(uAt,q-R.xy+T.xy).r;if(v==0)discard;int z=hz(F(uMap,wr(q+uV)));if(z>202&&(M.y==1.||uH/2.-float(q.y+uV.y)-(float(z)/8.-12.)*COS*SC<M.x-3.)&&(M.y<2.||((q.x+q.y)&1)==0))discard;o=vec4(float(v)/255.);}`],
 bed:[FULL,`uniform sampler2D uMap,uDer,uNet,uSurf;uniform ivec2 uV;uniform int uDim;uniform int uTH[12];out vec4 o;
 float lev(float d){return d<=0.?0.:d<2.?.9+d*.1:d>27.?min(11.4,8.4+(d-27.)*.25):min(8.4,1.1+pow((d-2.)/19.,1.3)*7.);}
-void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=p+uV;if(uJolt!=ivec2(0)&&hz(F(uMap,wr(m+uJolt)))>=WET-uDrop)m+=uJolt;ivec2 k=wr(m);ivec4 a=F(uMap,k);int l=uDrop>0?int(min(11.,lev(float(WET-uDrop-hz(a))/8.))):F(uDer,k).r,c=a.r,s=c%6,Z=hz(a);if(((a.b>>5)&1)==1){if(F(uSurf,p).r>0)c-=min(s,s>2?2:1);else if(l>0&&s<5){int z=Z>>2,q=F(uNet,(m+z)&127).r,h=uTH[l]+uDim;if(q>h)c+=q>h+86&&s<4?2:1;}}
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=p+uV;float L_=lvl(m);if(uJolt!=ivec2(0)&&float(hz(F(uMap,wr(m+uJolt))))>=L_)m+=uJolt;ivec2 k=wr(m);ivec4 a=F(uMap,k);int l=uDrop>0?int(min(11.,lev((L_-float(hz(a)))/8.))):F(uDer,k).r,c=a.r,s=c%6,Z=hz(a);/* water is seen to be water from the first of it */if(uDrop>0&&L_>float(Z))l=max(l,L_-float(Z)<2.2?4:5);if(((a.b>>5)&1)==1){if(F(uSurf,p).r>0)c-=min(s,s>2?2:1);else if(l>0&&s<5){int z=Z>>2,q=F(uNet,(m+z)&127).r,h=uTH[l]+uDim;if(q>h)c+=q>h+86&&s<4?2:1;}}
 Z+=256;o=vec4(c,l,Z&255,Z>>8)/255.;}`],
 weed:[`uniform sampler2D uMap;uniform ivec2 uV;uniform vec2 uS,uC;layout(location=0) in vec4 aA;layout(location=1) in vec4 aB;layout(location=2) in vec4 aC;flat out vec4 K;
 float lev(float d){return d<=0.?0.:d<2.?.9+d*.1:d>27.?min(11.4,8.4+(d-27.)*.25):min(8.4,1.1+pow((d-2.)/19.,1.3)*7.);}
@@ -64,14 +68,15 @@ wake:[`uniform vec2 uS;layout(location=0) in vec4 aA;layout(location=1) in vec4 
 sea:[FULL,BAY+`uniform sampler2D uMap,uDer,uBed,uSurf,uRing,uRef,uLut,uPal;uniform ivec2 uV,uS,uW;uniform int uS1,uLN;uniform vec2 uFm;uniform float uN;uniform vec4 uLens;uniform vec3 uLi[10];uniform bool uRg;out vec4 o;
 float glow(vec2 p,float b){float m=9.;for(int i=0;i<uLN;i++)m=min(m,length((p-uLi[i].xy)/vec2(1,SIN))/SC/uLi[i].z+b*.24);return m;}
 int LD(int l,int c){return F(uLut,ivec2(c,l)).r;}int LN(int l,int c){return F(uLut,ivec2(c,l+12)).r;}int rf(int x,int y){return F(uRef,ivec2(x&63,y&63)).r-128;}
-int paint(){ivec2 p=ivec2(gl_FragCoord.xy);p.y=uS.y-1-p.y;ivec2 m=p+uV;int W_=WET-uDrop;if(uJolt!=ivec2(0)&&hz(F(uMap,wr(m+uJolt)))>=W_)m+=uJolt;vec2 f=vec2(m);float b=bay(m);bool nt=uN>=1.||uN>b;ivec2 mw=wr(m);ivec4 a=F(uMap,mw),d=F(uDer,mw);int v=F(uSurf,p).g;
+int paint(){ivec2 p=ivec2(gl_FragCoord.xy);p.y=uS.y-1-p.y;ivec2 m=p+uV;float Lf=lvl(m);int W_=int(ceil(Lf));if(uJolt!=ivec2(0)&&hz(F(uMap,wr(m+uJolt)))>=W_)m+=uJolt;vec2 f=vec2(m);float b=bay(m);bool nt=uN>=1.||uN>b;ivec2 mw=wr(m);ivec4 a=F(uMap,mw),d=F(uDer,mw);int v=F(uSurf,p).g;
 if(v>0){int c=v-1;return nt&&d.b==0&&glow(f,b)>1.?LN(0,c):c;}
 if(uDrop>0){d.g=0;if(hz(a)<W_)for(int q=2;q>0;q--)if(hz(F(uMap,wr(m+ivec2(q,0))))>=W_||hz(F(uMap,wr(m-ivec2(q,0))))>=W_||hz(F(uMap,wr(m+ivec2(0,q))))>=W_||hz(F(uMap,wr(m-ivec2(0,q))))>=W_)d.g=q;}
-if(hz(a)>=W_){int c=F(uBed,p).r;if(!nt||d.b==2||(((a.b>>5)&4)==4&&d.b>0))return c;return d.b>0||glow(f,b)<1.?max(c-(c%6>0?1:0),0):LN(0,c);}
+if(hz(a)>=W_){int c=F(uBed,p).r;/* where it has just been the ground is dark */if(uDrop>0&&float(hz(a))<Lf+3.2+1.5*fn_(vec2(m)/17.)&&c%6>0)c-=c%6>2&&float(hz(a))<Lf+1.6?2:1;if(!nt||d.b==2||(((a.b>>5)&4)==4&&d.b>0))return c;return d.b>0||glow(f,b)<1.?max(c-(c%6>0?1:0),0):LN(0,c);}
 vec4 rg=uRg?texelFetch(uRing,p,0):vec4(0);float rs=rg.x;bool cr=false;int A=rf(m.x,m.y+uS1)+rf(m.x+uS1,m.y-uS1+31),q=rf(m.y+17,m.x+uS1);ivec2 of=ivec2(A>78?1:A<-78?-1:0,q>62?1:0)+ivec2(floor(rg.yz+.5)),j=p;if(rg.w>.5){cr=abs(A)<30;rs=1.;}
 if(of!=ivec2(0)){ivec2 J=clamp(p+of,ivec2(0),uS-1);if(hz(F(uMap,wr(J+uV)))<W_&&F(uSurf,J).g==0)j=J;}
 ivec4 e=F(uBed,j);int c=e.r,l=e.g;ivec2 mj=wr(j+uV);
 if(d.g>0){float g=sin(f.x*.55+f.y*.4+uFm.x)+sin(f.x*.3-f.y*.6-uFm.y);if(d.g==1+(g>.6?1:0)&&g>-.9)cr=true;else if(d.g==1)rs=-1.;}
+/* the edge of it is white and broken, and thins out behind */if(uDrop>0){float dp=Lf-float(hz(a)),w=fn_(vec2(m)/5.+vec2(uFl.y*.8,-uFl.y*.5))+.35*fn_(vec2(m)/2.);if(dp<.30&&w>.30||dp<1.5&&w>.80+.22*dp||d.g==1&&w>.45)cr=true;}
 int s=c%6;if(rs>1.25&&s<4)c+=2;else if(rs>.55&&s<5)c++;else if(rs<-.55&&s>0)c--;
 if(uLens.z>0.){float D=length((f-uLens.xy)/vec2(1,SIN))/uLens.z;if(D<1.1){float k=uLens.w*min(1.,(1.-D)*1.7)+b-.5;if(k>0.)l=max(min(l,3),l-int(floor(k+.5)));}}
 if(cr)return nt?5:l>3?53:59;if(!nt&&uLN==0)return LD(l,c);
@@ -159,12 +164,12 @@ G.Sea=G.Sea||{};G.Sea.gl=(D,W,cv,atlas,mosaic)=>{
     // 4. rings
     if(q6>q5||wn||ringed){gl.bindFramebuffer(gl.FRAMEBUFFER,fRing);gl.clear(gl.COLOR_BUFFER_BIT);if(q6>q5){const o=use('ring');gl.uniform2f(loc(o,'uS'),w,h);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE);quads(q5,q6);gl.disable(gl.BLEND)}if(wn){gl.bindVertexArray(vw);gl.bindBuffer(gl.ARRAY_BUFFER,bw);gl.bufferData(gl.ARRAY_BUFFER,V,gl.STREAM_DRAW,0,wn*8);const o=use('wake');gl.uniform2f(loc(o,'uS'),w,h);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE);for(const [a,n] of runs)gl.drawArrays(gl.TRIANGLE_STRIP,a,n);gl.disable(gl.BLEND);gl.bindVertexArray(vq);gl.bindBuffer(gl.ARRAY_BUFFER,bq)}ringed=q6>q5||wn>0}
     // 5. the bed, its weeds, who swims there
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fBed);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(none);let o=use('bed');view(o);gl.uniform1i(loc(o,'uDim'),n>.5?46:0);const dp=st.drop|0,jo=st.jolt||[0,0];gl.uniform1i(loc(o,'uDrop'),dp);gl.uniform2i(loc(o,'uJolt'),...jo);gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fBed);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(none);let o=use('bed');view(o);gl.uniform1i(loc(o,'uDim'),n>.5?46:0);const dp=Math.ceil(st.drop||0),jo=st.jolt||[0,0],fl=()=>gl.uniform4f(loc(o,'uFl'),st.drop||0,st.ft||0,...(st.from||[0,0]));fl();gl.uniform1i(loc(o,'uDrop'),dp);gl.uniform2i(loc(o,'uJolt'),...jo);gl.drawArrays(gl.TRIANGLES,0,3);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
     if(bn&&!dp){o=use('weed');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.uniform2f(loc(o,'uC'),cy*3%TAU,cy*2%TAU);gl.bindVertexArray(vb);gl.drawArraysInstanced(gl.POINTS,0,2*(most+1),bn)}
     if(q4>q2){gl.bindVertexArray(vq);quad('body',0,0,1);quads(q2,q3);gl.depthMask(false);quads(q3,q4);gl.depthMask(true)}gl.disable(gl.DEPTH_TEST);
     // 6. through the surface, to the screen
-    gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,fShot);gl.bindVertexArray(none);o=use('sea');view(o);gl.uniform1i(loc(o,'uDrop'),dp);gl.uniform2i(loc(o,'uJolt'),...jo);gl.uniform2i(loc(o,'uS'),w,h);gl.uniform1i(loc(o,'uS1'),((Math.floor(t/P*RN)%RN)+RN)%RN);gl.uniform2f(loc(o,'uFm'),cy*4%TAU,cy*3%TAU);gl.uniform1f(loc(o,'uN'),n);gl.uniform1i(loc(o,'uRg'),ringed?1:0);
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.FRAMEBUFFER,fShot);gl.bindVertexArray(none);o=use('sea');view(o);fl();gl.uniform1i(loc(o,'uDrop'),dp);gl.uniform2i(loc(o,'uJolt'),...jo);gl.uniform2i(loc(o,'uS'),w,h);gl.uniform1i(loc(o,'uS1'),((Math.floor(t/P*RN)%RN)+RN)%RN);gl.uniform2f(loc(o,'uFm'),cy*4%TAU,cy*3%TAU);gl.uniform1f(loc(o,'uN'),n);gl.uniform1i(loc(o,'uRg'),ringed?1:0);
     if(st.lens){const [a,b]=wp(st.lens.x,st.lens.y,st.lens.z);gl.uniform4f(loc(o,'uLens'),a,b,st.lens.r*SC,st.lens.cut)}else gl.uniform4f(loc(o,'uLens'),0,0,0,0);
     let ln=0;for(const q of st.lights){const [a,b]=wp(q.x,q.y,q.z??SURF);if(ln<10&&a>vx-90&&a<vx+w+90&&b>vy-90&&b<vy+h+90)gl.uniform3f(loc(o,'uLi['+ln+++']'),a,b,q.r)}gl.uniform1i(loc(o,'uLN'),ln);gl.drawArrays(gl.TRIANGLES,0,3);
     const dots=(a,b)=>{if(b<=a)return;o=use('mark');view(o);gl.uniform2f(loc(o,'uS'),w,h);gl.bindVertexArray(vm);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.POINTS,a,b-a);gl.disable(gl.BLEND)};
