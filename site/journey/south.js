@@ -3,12 +3,12 @@ const South=(()=>{
 const H=Hand,Z=H.Z,{clamp,sm,mix,out,inn,add,sub,len,nrm,mx3,TAU}=H.util,BT=H.BT,calm=H.calm,RULES={hearts:5,good:.17,perfect:.065,lead:1.15};
 const keys=(b,L)=>{if(b<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(b<=L[i][0]){const u=(b-L[i-1][0])/(L[i][0]-L[i-1][0]),e=(L[i][2]||sm)(u),A=L[i-1][1],B=L[i][1];return Array.isArray(A)?A.map((v,j)=>mix(v,B[j],e)):mix(A,B,e)}return L[L.length-1][1]},lin=u=>u;
 /* where the beats of the film are in the recording, in seconds: on the accents of the orchestra */
-const MAP={hand:[[0,0],[24,13],[28,15.4],[32,18.07],[36,20.72],[40,23.39],[48,27.28],[52,29.97],[56,32.65],[60,35.31],[64,37.97],[68,39.81],[72,42.45],[76,45.11],[80,47.77],[84,51.2],[86,53.6],[100,61.2],[103,62.85],[105.5,64.2],[108,65.62],[118,72.5],[132,82],[153,96.5]],legend:[[0,0],[7.5,9],[11,16.5],[15,22.5],[21.5,31.5],[26.8,38],[29.2,39.85],[31,45],[32.5,47.2],[39,66.5]]};
+const MAP={hand:[[0,0],[24,13],[28,15.4],[32,18.07],[36,20.72],[40,23.39],[48,27.28],[52,29.97],[56,32.65],[60,35.31],[64,37.97],[68,39.81],[72,42.45],[76,45.11],[80,47.77],[84,51.2],[86,53.6],[100,61.2],[103,62.85],[105.5,64.2],[108,65.62],[118,72.5],[132,82],[153,96.5]],legend:[[0,0],[7.5,13],[11,22],[15,30],[21.5,43],[26.8,54],[29.2,57],[31,62],[32.5,65.5],[39,84]]};
 const conv=(x,L,i,j)=>{let k=1;while(k<L.length-1&&x>L[k][i])k++;const a=L[k-1],b=L[k];return a[j]+(x-a[i])*(b[j]-a[j])/(b[i]-a[i])},sec=b=>conv(b,MAP[run.name],0,1),beat=s=>conv(s,MAP[run.name],1,0);
 let run=null,raf=0,last=0;const hash=i=>{const x=Math.sin(i*127.1)*43758.5;return x-Math.floor(x)};
 // ---- one film: its clock, its hands, its end
-async function film(name,step,end,o={}){await H.load();H.fresh();H.parts.length=H.ghosts.length=H.streaks.length=0;H.sink=0;H.tilt(H.LEAN[0]);for(let i=0;i<5;i++)H.bend[i]=.12;H.volume(o.vol??1,!!o.mute);H.on=true;
-  return new Promise(done=>{if(Thumbs.coarse())o.hand='touch';run={name,b:0,prev:-1,t:0,step,end,o,done,press:null,hold:false};if(!window.__still)H.music(name);last=performance.now();const go=n=>{if(!run)return;raf=requestAnimationFrame(go);const dt=Math.min(.05,(n-last)/1000);last=n;if(!window.__still)tick(dt)};raf=requestAnimationFrame(go)})}
+async function film(name,step,end,o={}){await H.load();H.fresh();H.parts.length=H.ghosts.length=H.streaks.length=0;H.Z.stub=1;H.sink=0;H.tilt(H.LEAN[0]);for(let i=0;i<5;i++)H.bend[i]=.12;H.volume(o.vol??1,!!o.mute);H.on=true;
+  return new Promise(done=>{if(Thumbs.coarse())o.hand='touch';run={name,b:0,prev:-1,t:0,step,end,o,done,press:null,hold:false};if(!window.__still)H.music(name==='legend'?'tale':name);last=performance.now();const go=n=>{if(!run)return;raf=requestAnimationFrame(go);const dt=Math.min(.05,(n-last)/1000);last=n;if(!window.__still)tick(dt)};raf=requestAnimationFrame(go)})}
 function tick(dt,show=true){const r=run;if(!r)return;r.t+=dt;H.T+=dt;r.prev=r.b;let s=sec(r.b)+dt;const m=H.now();if(m!=null&&m>0){const d=m-s;s+=Math.abs(d)>.8?d:d*.12}r.b=Math.max(r.prev,beat(s));H.flow(dt);r.step(r.b,dt,r);if(run!==r)return;if(show){H.paint();hud()}if(r.b>=r.end)finish('done')}
 function finish(how){const r=run;if(!r)return;run=null;Thumbs.set(false,null);cancelAnimationFrame(raf);H.hush(1.5);H.say('');r.done(how)}
 const at=b=>run.prev<b&&run.b>=b,seek=b=>{run.b=b;run.prev=b-.001;if(!window.__still)H.music(run.name,sec(b))};
@@ -86,7 +86,7 @@ function ending(o={}){const fresh_=()=>({i:0,L:[]}),free=[0,0,0,0,0],lost=[0,0,0
     else{const u=clamp((b-129)/3.4),T_=H.onFinger(4,.3,10);p=way(T_,[0,2.9,214+Math.max(0,b-134)*2.2],u,40);f=u<=0?37:u<1?48:b<146?31:30;turn=u>0&&u<1?-TAU*sm(u):0;if(u>=1)a=-1.57}
     if(r.t-hurt<.5&&b<108){f=19;p=add(p,[Math.sin(r.t*60)*.6,0,2])}
     const moved=len(sub(p,was))/Math.max(dt,.001);if(moved>95&&b>27&&!calm){ghost_+=dt;if(ghost_>.028){ghost_=0;H.ghosts.push({p:[...was],f:13,a,l:1});r.tr=r.tr&&r.tr.l>.2?r.tr:null;}H.streaks.push({P:[[...was],[...p]].map(q=>add(q,[0,4,0])),w:1.5,l:.8,c:[1.5,1.05,.5]})}
-    was=pos=p;Z.fox={p,f,a,r:turn};Z.boat=1;Z.boatAt=b<15?[0,0,p[2]]:b>=132.4?[0,0,p[2]]:b>128?[0,0,214]:[0,0,205];Z.boatA=0;
+    was=pos=p;Z.fox={p,f,a,r:turn};Z.town=GO.map(()=>[66,b<112?3:Math.max(0,3-Math.round(3*sm((b-112)/18)))]);Z.stub=1-sm((b-108)/3);Z.moor=Z.stub>.02?GO.map(()=>9+r.t*.2):null;Z.boat=1;Z.boatAt=b<15?[0,0,p[2]]:b>=132.4?[0,0,p[2]]:b>128?[0,0,214]:[0,0,205];Z.boatA=0;
     // the light: in his blade until he gives it away
     Z.hold=b<108.1;Z.sword=b<108.1?mix(.5,1,sm(b/20)):0;Z.blk=b<108.1?mix(.5,.8,sm((b-84)/14))+.5*Math.exp(-(r.t-blow_)*5)*(blow_?1:0):mix(2.6,.55,sm((b-108)/10))*(1-sm((b-140)/9)*.5);if(b>=108.1){Z.bl=add(H.toW(0,4,13),[0,-H.sink*0,0])}
     Z.glow=b>138?sm((b-138)/8)*.9:0;
@@ -103,18 +103,18 @@ function ending(o={}){const fresh_=()=>({i:0,L:[]}),free=[0,0,0,0,0],lost=[0,0,0
   const CUTS=[10,17,25.6,30,34,92,98,101,104,108.1,118,133];const pr=film('hand',step,153,o);return Promise.resolve(pr_(pr,r=>{r.hearts=RULES.hearts;r.know={};r.cut_=b=>CUTS.some(c=>r.prev<c&&b>=c);r.skip=()=>{if(r.b<108)return;seek(150)};setPhase(o.from?1:0,o.at)}))}
 /* film() first loads; when its clock exists, what is particular to this one is put in */
 const pr_=(pr,f)=>{const t=setInterval(()=>{if(run){clearInterval(t);f(run)}},4);return pr};
-/* ---- what the old diver tells: how it held them up, what came, and the one light that got away */
-const TELL=[[1.2,6.6,0],[11.6,15.6,1],[33.3,37.2,2]];
+/* ---- what the old diver tells, without a word. It had hold of them all; something came up its arm, and opened one finger after the other; and the one light that got away */
+const GO=[15.6,17.2,18.8,20.3,21.8,23.4,25];
 function fall(o={}){const CUTS=[7.5,15,21.5,26.8];const step=(b,dt,r)=>{const M=H.MARK;H.tilt(.40);const dk=sm((b-11)/9);
-    Z.boat=0;Z.fox=null;Z.blk=0;Z.sword=0;Z.dawn=0;Z.dusk=1-sm((b-21)/5.5);{const s=TELL.find(s=>b>s[0]&&b<s[1]);H.say(s&&o.words?o.words[s[2]]:'')}Z.lamps=1-sm((b-20)/6);Z.sun=b<15?[-.55,.62,.56]:[-.42,.52,-.74];
-    for(let i=0;i<5;i++){const q=1-sm((b-13-i*1.1)/5);Z.heal[i]=q;Z.bind[i]=sm((b-17-i*.9)/4);H.bend[i]=mix(i===4?.08:.10+.05*Math.abs(i-1.5),.58,sm((b-13-i*.5)/7))+.02*Math.sin(b*.5+i)}Z.heal[5]=1-sm((b-10.5)/5);
+    Z.boat=0;Z.fox=null;Z.blk=0;Z.sword=0;Z.dawn=0;Z.dusk=1-sm((b-21)/5.5);const gone=x=>Math.max(0,sec(b)-sec(x));Z.moor=GO.map(x=>gone(x));Z.town=GO.map((x,i)=>[30*sm(gone(x)/9)+(b>x?.5*Math.sin(r.t*31+i)*Math.exp(-gone(x)*.8):0),b<18?0:Math.min(3,Math.round(3*sm((b-18)/8)))]);for(const x of GO)if(at(x)){H.play('wood',.22,.6);Z.shake=Math.max(Z.shake,1.6)}Z.lamps=1-sm((b-20)/6);Z.sun=b<15?[-.55,.62,.56]:[-.42,.52,-.74];
+    for(let i=0;i<5;i++){const q=1-sm((b-13-i*1.1)/5);Z.heal[i]=q;Z.bind[i]=sm((b-20-i*.9)/4);const op=sm((b-GO[Math.min(6,i+1)])/1.2),tr=b>12&&b<GO[Math.min(6,i+1)]?.03*Math.sin(r.t*(17+i*3)):0;H.bend[i]=mix(i===4?.62:.78,i===4?.06:.10+.06*Math.abs(i-1.5),op)+tr+.012*Math.sin(r.t*.9+i)}Z.heal[5]=1-sm((b-10.5)/5);
     Z.head=b>14?1:0;Z.len=1000;Z.s=keys(b,[[14,30],[26.5,M.top-10],[29,M.face+4],[31.5,M.face+14],[36,M.bite1-40,inn]]);Z.jaw=b<28.9?.08:b<33?1.05*sm((b-28.9)/.5):.9;Z.pk=0;Z.face=b>26.5?Z.eye:null;Z.ak=sm((b-27)/1.6)*.9;Z.rad=1;Z.pure=0;Z.lid=0;
     const c=b<7.5?[mx3([-170,7,470],[-60,13,262],b/7.5),mx3([40,40,0],[0,84,0],sm(b/7)),.7]:b<15?[mx3([54,120,128],[16,84,74],sm((b-7.5)/7.5)),mx3([0,96,0],[0,68,12],sm((b-7.5)/7)),.72]:b<21.5?[mx3([-120,12,150],[-70,30,176],sm((b-15)/6.5)),mx3([0,50,0],[0,92,0],sm((b-15)/6)),.9]:b<26.8?[mx3([150,70,250],[120,96,230],(b-21.5)/5.3),[0,84,0],.8]:b<31?[mx3([10,74,196],[4,82,172],sm((b-26.8)/4)),mx3([0,112,40],H.nose(10),sm((b-26.8)/2)),.72]:[mx3([4,82,172],[-30,5,1150],((b-31)/7)**2.2),mx3(H.nose(10),[0,60,0],sm((b-31)/2)),mix(.72,.5,sm((b-31)/4))];
     if(r.ce&&!CUTS.some(x=>r.prev<x&&b>=x)){const k=1-Math.exp(-dt*8);r.ce=mx3(r.ce,c[0],k);r.ca=mx3(r.ca,c[1],k)}else{r.ce=[...c[0]];r.ca=[...c[1]]}Z.eye=r.ce;Z.at=r.ca;Z.fov=c[2];
     if(b>10.6&&b<16&&Math.random()<dt*40)H.smoke(H.toW(Math.random()*26-13,Math.random()*30-10,12),1,5,4);if(b<11&&Math.random()<dt*8)H.parts.push({p:[Math.random()*160-80,20+Math.random()*100,Math.random()*120],v:[3,2,0],s:.7,l:3,q:1,a:.7,c:[1.5,1.2,.6],g:0});
-    if(at(11)){H.play('creak',.6,.5);Z.shake=.8}if(at(15))H.play('stone1',.5,.5);if(at(29.2)){H.play('roar2',1,.72);Z.shake=5}Z.shake=Math.max(b>15&&b<27?.5:0,Z.shake*(1-2*dt));
+    if(at(11))Z.shake=.8;if(at(29.2)){H.play('roar2',.2,.55);Z.shake=5}Z.shake=Math.max(b>15&&b<27?.5:0,Z.shake*(1-2*dt));
     /* it goes up from the last window of the far city, over the sea, and comes down a long way off */
     if(b>32.6&&b<37.6){const u=(b-32.6)/5,P=[mix(470,-620,u),30+330*Math.sin(Math.PI*Math.min(1,u*.93+.04)),mix(-900,-120,u)],k=6+5*Math.sin(u*3.1);if(!calm||1){H.parts.push({p:P,v:[0,0,0],s:k*1.5,l:.09,q:1,a:1,c:[1.6,1.4,.9],g:0});for(let i=0;i<2;i++)H.parts.push({p:P.map(v=>v+Math.random()*8-4),v:[Math.random()*14-2,-6-Math.random()*16,0],s:2.2+Math.random()*2,l:1.2+Math.random()*1.4,q:1,a:.9,c:[[1.5,.5,.5],[1.5,1.1,.4],[.5,.9,1.5]][i*7+(b*30|0)%3-i*7]||[1.5,1.1,.4],g:-3})}}
-    if(at(32.6))H.tone(1174,2.4,.05);
+    
     Z.fade=Math.min(sm(b/2),1-sm((b-37.4)/1.5))};const pr=film('legend',step,39,o);return pr}
 return{run:ending,fall,tick,skip,press,get on(){return!!run},get state(){return run&&{b:run.b,hearts:run.hearts,i:run.q&&run.q.i,next:run.q&&run.q.L[run.q.i]&&[run.q.L[run.q.i].b,run.q.L[run.q.i].v],down:run.down}},get r(){return run},RULES}})();

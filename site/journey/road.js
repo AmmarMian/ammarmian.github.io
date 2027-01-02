@@ -1,22 +1,21 @@
-/* The road before the pier. Nobody says who he is: he walks at night, what lives in the dark knows him, and he carries something wrapped in a cloth.
+/* The road before the pier. Nobody says who he is: he walks at night through what is left of a town, and what lives there comes for his light. He stops under an arch, and sleeps, and dreams of a window.
    Every point of the picture is one of the 84 colours of the map; the lantern decides which of its tones. Road.run({Snd,hand}) ends when the mist has closed */
 const Road=(()=>{
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,sm=u=>{u=clamp(u);return u*u*(3-2*u)},mix=(a,b,u)=>a+(b-a)*u,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16),LEN=29.5;
-let M=null,R,SH,BT,TON,PAL,NZ,cv,g,im,px32,w,h,p,t=0,on=false,done=null,raf=0,last=0,O={},cx=0,fx=0,foot=0,beat={},birds=[],nz=(x,y)=>0;
+const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16),/* the hours of it, in seconds. He walks a long while before anything happens; W he stops, PUT the lantern stands on the road, three strokes, TALL something stands there, TAKE he has the lantern again, UP he lifts it; T1 the fire, T2 the dream, T3 the morning */W=14.5,PUT=17.6,TALL=28.4,TAKE=31,UP=33,T1=38.5,T2=57.5,SLOW=.76,T3=T2+12.8/SLOW,LEN=T3+8.4;
+let M=null,R,FX_,TON,PAL,NZ,cv,g,im,px32,w,h,p,t=0,on=false,done=null,raf=0,last=0,O={},cx=0,fx=0,foot=0,beat={},birds=[],nz=(x,y)=>0;
 const ix=(r,k)=>r*6+k,NI=0,ST=1,PA=2,WO=3,FO=4,GO=5,LE=6,PI_=7,SE=8,SK=9,AR=10,RO=11,MO=12;
 const bits=async n=>{const b=await createImageBitmap(await(await fetch(n)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=b.width;c.height=b.height;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(b,0,0);const d=q.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(c.width*c.height);for(let i=0;i<o.length;i++)o[i]=d[i*4];return{d:o,W:c.width}};
-async function load(){if(M)return;const js=n=>fetch(n).then(r=>r.json());const[m,r,sj,s,bj,b,D]=await Promise.all([js('road.json?v=4'),bits('road.webp?v=4'),js('shades.json'),bits('shades.webp'),js('battle.json'),bits('battle.webp'),js('data.json')]);R=r;SH={palm:{...sj.palm,s},ink:{...sj.ink,s},king:{...sj.king,s},mask:{...bj.demon,ch:bj.demon.h/2,s:b}};
-  PAL=new Uint32Array(84);bj.pal.forEach((c,i)=>PAL[i]=255<<24|c[2]<<16|c[1]<<8|c[0]);
+async function load(){if(M)return;const js=n=>fetch(n).then(r=>r.json());const[m,r,bj,b,D]=await Promise.all([js('road.json?v=6'),bits('road.webp?v=6'),js('battle.json'),bits('battle.webp'),js('data.json')]);R=r;  FX_={y:bj.fox.y+78,w:84,h:78,s:b};PAL=new Uint32Array(84);bj.pal.forEach((c,i)=>PAL[i]=255<<24|c[2]<<16|c[1]<<8|c[0]);
   // five steps from the night to the lantern
   const N=D.lut[1][0];TON=new Uint8Array(84*5);for(let i=0;i<84;i++){const n=N[i],d=v=>v%6?v-1:v;TON[i]=i<6&&i<2?0:n%6>1?1:0;TON[84+i]=d(d(n));TON[168+i]=n;TON[252+i]=d(i);TON[336+i]=i}
   NZ=new Float32Array(256*64);const q=new Float32Array(33*9);for(let i=0;i<q.length;i++)q[i]=Math.abs(Math.sin(i*127.1+3.7)*43758.5)%1;const at=(x,y,s,o)=>{const X=x*s,Y=y*s,i=Math.floor(X),j=Math.floor(Y),u=sm(X-i),v=sm(Y-j),P=32*s*8|0,f=(a,b)=>q[((b+o)%8)*33+((a+o*5)%(P||32))%32];return mix(mix(f(i,j),f(i+1,j),u),mix(f(i,j+1),f(i+1,j+1),u),v)};for(let y=0;y<64;y++)for(let x=0;x<256;x++)NZ[y*256+x]=.62*at(x,y,1/8,0)+.38*at(x,y,1/4,3);nz=(x,y)=>NZ[(y&63)*256+(x&255)];M=m}
 function fit(){const W=innerWidth,H=innerHeight;p=Math.max(2,Math.round(Math.min(W/300,H/185)));w=Math.ceil(W/p);h=Math.ceil(H/p);cv.width=w;cv.height=h;cv.style.width=w*p+'px';cv.style.height=h*p+'px';g=cv.getContext('2d');im=g.createImageData(w,h);px32=new Uint32Array(im.data.buffer)}
 // ---- the picture
-let lx=0,ly=0,LR=60,glow=1,sx=0,sy=0,sg=0,GY=0,wall=0;
-const lamp=(x,y)=>{const a=(x-lx)/1.35,b=(y-ly),d=Math.sqrt(a*a+b*b)/LR;let v=d<1?4.4*glow*(1-d*d*.82):0;if(sg>0){const q=Math.hypot(x-sx,y-sy)/46;if(q<1)v=Math.max(v,4.2*sg*(1-q))}return v};
+let lx=0,ly=0,LR=60,glow=1,sx=0,sy=0,sg=0,GY=0,day=0;
+const lamp=(x,y)=>{const a=(x-lx)/1.35,b=(y-ly),d=Math.sqrt(a*a+b*b)/LR;let v=d<1?4.4*glow*(1-d*d*.82):0;if(day)v=Math.max(v,day);if(sg>0){const q=Math.hypot(x-sx,y-sy)/46;if(q<1)v=Math.max(v,4.2*sg*(1-q))}return v};
 /* one layer: amb, how much it shows by itself; fog, how much of it the mist has taken; lit, how much of the lantern reaches it */
-function lay(m,X,Y,amb,fog,lit,o={}){const W=m.w,S=R;X=Math.round(X);Y=Math.round(Y);const x0=Math.max(0,o.wrap?0:X),x1=o.wrap?w:Math.min(w,X+(o.cw||W)),fy=o.fy;for(let j=0;j<m.h;j++){const y=Y+j;if(y<0||y>=h)continue;for(let x=x0;x<x1;x++){let u=x-X;if(o.wrap)u=((u%W)+W)%W;if(o.cut&&(u<o.cut[0]||u>=o.cut[1]))continue;const c=S.d[(m.y+j)*S.W+m.x+(o.sx||0)+u];if(!c)continue;put(x,y,c-1,amb,fy?clamp(fog+(j/m.h-fy)*o.fk):fog,lit)}}}
+function lay(m,X,Y,amb,fog,lit,o={}){const W=m.w,S=o.S||R;X=Math.round(X);Y=Math.round(Y);const x0=Math.max(0,o.wrap?0:X),x1=o.wrap?w:Math.min(w,X+(o.cw||W)),fy=o.fy;for(let j=0;j<m.h;j++){const y=Y+j;if(y<0||y>=h||o.cy&&(j<o.cy[0]||j>=o.cy[1]))continue;for(let x=x0;x<x1;x++){let u=x-X;if(o.flip)u=W-1-u;if(o.wrap)u=((u%W)+W)%W;if(o.cut&&(u<o.cut[0]||u>=o.cut[1]))continue;const c=S.d[(m.y+j)*S.W+m.x+(o.sx||0)+u];if(!c)continue;put(x,y,c-1,amb,fy?clamp(fog+(j/m.h-fy)*o.fk):fog,lit)}}}
 const put=(x,y,c,amb,fog,lit)=>{const b=BY[(y&3)*4+(x&3)];if(fog>0){const f=fog*(.55+.9*nz(x*.7+t*7+y*.4|0,y*1.3|0));if(f>b){px32[y*w+x]=PAL[ix(SE,1)];return}}const v=Math.min(4,amb+(lit?lamp(x,y)*lit:0)),k=Math.min(4,Math.floor(v+b));px32[y*w+x]=PAL[TON[k*84+c]]};
 const dot=(x,y,c)=>{x|=0;y|=0;if(x>=0&&y>=0&&x<w&&y<h)px32[y*w+x]=PAL[c]};
 const SKY=[ix(NI,0),ix(AR,0),ix(SE,0),ix(SE,1),ix(SE,1),ix(PI_,2),ix(SE,2)];
@@ -24,39 +23,94 @@ function sky(mx,my,mr,k){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const b=BY[(y&
   if(!k)return;for(let i=0;i<34;i++){const x=(Math.sin(i*91.7)*9999%1+1)%1*w,y=(Math.sin(i*37.3)*7777%1+1)%1*GY*.6;if(Math.hypot(x-mx,y-my)>mr*2.2&&(i+(t*2|0))%9)dot(x,y,i%4?ix(SK,2):ix(PA,4))}}
 /* the mist itself, in banks that go at their own pace */
 function mist(y0,y1,k,sp,c,lit=1){for(let y=Math.max(0,y0|0);y<Math.min(h,y1);y++){const e=Math.sin(Math.PI*clamp((y-y0)/(y1-y0)));for(let x=0;x<w;x++){const b=BY[(y&3)*4+(x&3)],f=k*e*(.25+1.25*nz(x*.55+t*sp+y|0,y*1.7+sp*3|0));const l=lit&&f>b?lamp(x,y):0;if(f*(1-.24*l)>b){const q=c+(l>2.6+b?2:l>1.2+b*.8?1:0);px32[y*w+x]=PAL[Math.min(q,c-c%6+5)]}}}}
-/* what stands in the dark. Of its body only a little shows; its eye opens, and shuts */
-function thing(k,f,X,Y,open,amb,flip){const m=SH[k],cw=172,ch=m.ch,S=m.s;let a=1e9,z=-1;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const c=S.d[(m.y+(f>>3)*ch+j)*S.W+m.x+(f%8)*cw+i],r=c?(c-1)/6|0:-1;if(r===GO||r===FO||r===PA){a=Math.min(a,j);z=Math.max(z,j)}}const mid=(a+z)/2,half=(z-a)/2+1;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const c=S.d[(m.y+(f>>3)*ch+j)*S.W+m.x+(f%8)*cw+i];if(!c)continue;const x=Math.round(X+(flip?cw-i:i)-cw/2),y=Math.round(Y+j-ch);if(x<0||y<0||x>=w||y>=h)continue;const r=(c-1)/6|0,eye=r===GO||r===FO||r===PA;if(eye&&Math.abs(j-mid)<half*open)px32[y*w+x]=PAL[c-1];else put(x,y,eye?0:c-1,amb,.30,.3)}}
-/* a round window, thrown on the mist. One pane of it gives no light */
-const PANE=[[RO,GO,RO,GO,RO,GO,RO,GO,RO,GO,RO,GO],[SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE]];
-function window_(X,Y,r,k){if(k<=0)return;for(let y=Math.max(0,Y-r|0);y<Math.min(h,Y+r);y++)for(let x=Math.max(0,X-r|0);x<Math.min(w,X+r);x++){const a=x-X+1.3*Math.sin(y*.21+t*1.7),b=y-Y,d=Math.hypot(a,b)/r;if(d>1)continue;const an=(Math.atan2(b,a)/TAU+1)%1,by=BY[(y&3)*4+(x&3)];let c=-1,s;if(d<.2)c=ix(GO,4);else if(d>.25&&d<.62){s=an*12;const e=s%1,pet=.62-.16*Math.abs(e-.5)**1.5*2.8;if(e>.07&&e<.93&&d<pet&&(s|0)!==10)c=ix(PANE[0][s|0],3+((s|0)%3===0))}else if(d>.66&&d<.95){s=an*24;const e=s%1;if(e>.09&&e<.91)c=ix(PANE[1][s|0],3)}if(c<0)continue;const q=k*(.5+.9*nz(x*.8+t*6|0,y*1.2|0))*(1.1-.35*d);if(q>by){const u=c%6+(q>by+.62?1:0);px32[y*w+x]=PAL[c-c%6+Math.min(5,u)]}}}
+/* what stands in the dark. None of them has a body, a hand or a face: they are strokes of ink that have not dried, and here and there the night behind them shows through as a light.
+   knot: one line that never finds its end, with something bright running along it. veil: threads hanging from nothing, and thin openings in them. tide: a wave without water. tall: a curtain as high as the picture, and behind it, when it parts, a ring somebody began to draw */
+const BW=260,BH=210,OX=130,OY=196,BF=new Uint8Array(BW*BH),BL=new Uint8Array(BW*BH);let bx0,bx1,by0,by1;
+const blot=(x,y,r,v,L)=>{x+=OX;y+=OY;const a=Math.max(0,Math.floor(x-r)),b=Math.min(BW-1,Math.ceil(x+r)),c=Math.max(0,Math.floor(y-r)),d=Math.min(BH-1,Math.ceil(y+r)),q=Math.max(.45,r*r);for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const k=(i-x)**2+(j-y)**2;if(k<=q){if(L)BL[j*BW+i]=L;else BF[j*BW+i]=Math.max(k<q*.3?v:1,BF[j*BW+i]===1?1:0)}}if(a<bx0)bx0=a;if(b>bx1)bx1=b;if(c<by0)by0=c;if(d>by1)by1=d};
+function thing(k,X,Y,open,amb,d,gone=0,reach=0,ph=0){BF.fill(0);BL.fill(0);bx0=BW;bx1=0;by0=BH;by1=0;const T=t*1.25+ph,S=Math.sin,C=Math.cos,f=-d;/* f: the way he is */
+  if(k==='knot'){const N=420,at=u=>{const a=u*TAU,x=34*S(2*a+T*.5)+13*S(5*a-T*.8),y=-58+30*S(3*a+T*.62)+10*C(4*a+T*.9),p=Math.exp(-(((u+T*.05)%1-.5)**2)*60);return[x*(1-.35*reach)+f*reach*(26+64*p),y+reach*(22*p-6),2.1+1.7*S(a*2+T*.9)+1.1*S(a*7-T*2)]};
+    for(let i=0;i<46;i++){const u=i/45;blot(-f*6*S(u*3+T*.7)+S(u*9-T*2)*2,-u*40,4.6*(1-u)+.7,2)}
+    for(let i=0;i<N;i++){const[x,y,r]=at(i/N);blot(x,y,Math.max(.7,r),2+(i>>3&1))}for(let i=0;i<34;i++){const[x,y,r]=at((T*.11+1-i*.0022)%1);if(open>.2+i/60)blot(x,y,i<7?1.5:.6,0,i<7?4:i<20?3:2)}}
+  else if(k==='veil'){for(let i=0;i<29;i++){const q=i/28-.5,n=S(i*2.3),g=S(i*7.7),y0=-94-16*n-26*(.25-q*q)*4+44*Math.abs(q)**1.5*2,L=-y0-4-20*Math.abs(g);for(let y=0;y<L;y+=1.2){const u=y/L,Y_=y0+y,sw=S(Y_*.05-T*1.5+i*.3)*(3+8*u)+f*reach*50*u*u,b_=S(Math.PI*Math.min(1,u*1.5+.04));blot(q*(15+20*S(u*2.6)+22*u)+sw+n*2,Y_+reach*16*u*(1+g*.3),Math.max(.4,(u<.66?2.7:2.7*(1-u)*2.9)*b_),2+(i&1))}}
+    for(const[x_,y,w_,p]of[[-5,-86,15,0],[4,-68,11,1.7],[-3,-50,7,3.1]]){const o=open*clamp(.9+S(T*1.1+p)*1.5);if(o>.12)for(let i=-w_;i<=w_;i+=.7){const e=1-(i/w_)**2,Y_=y+i;blot(x_+S(Y_*.05-T*1.5+4)*5+f*reach*10,Y_,.35+e*1.5*o,0,e>.5?4:3)}}}
+  else if(k==='tide'){const H_=34+52*reach,cx_=f*(26+22*reach);for(let i=0;i<120;i++){const u=i/119;const x=mix(-f*62,cx_,u**.8),y=-H_*Math.pow(u,1.7)+S(u*9-T*2.4)*2.4*(1-u);for(let y_=y;y_<2;y_+=3)blot(x+S(y_*.09+T*2+u*4)*2-f*(10+20*reach)*Math.max(0,u-.45)*2*S(Math.PI*clamp(y_/Math.min(-1,y))),y_,2.2,2+(S(y_*.22+u*34-T*3)>.35))}
+    for(let i=0;i<60;i++){const u=i/59,a=u*3.9,r=(13+9*reach)*(1-u*.72);blot(cx_+f*S(a)*r,-H_+(13+9*reach)-C(a)*r,5.2*(1-u)+.6,2)}
+    for(let i=0;i<9;i++)for(let j=0;j<9+7*S(i*5);j++)blot(cx_-f*(i*6-4)+S(j*.4+T*3+i)*1.6,-H_*(1-i*.085)-j*1.2,Math.max(.45,1.5-j*.14),1);
+    for(let i=0;i<8;i++){const u=i/7,o=S(T*2.2-i*.8);if(open>.3&&o>-.35)blot(cx_-f*(6+i*6.4),-H_*(.74-u*.34)+S(i*3)*2,o>.4?1.2:.5,0,o>.4?4:3)}}
+  else{const g=sm(reach);for(let i=0;i<39;i++){const q=i/38-.5,n=S(i*12.9)*.5;for(let y=0;y<188;y+=1.7){const u=y/188,part=g*19*S(Math.PI*clamp((y-34)/100))*Math.sign(q||1)*(1-Math.abs(q)*1.2),sw=S(y*.028-T*.9+i*.21)*(1+6*u);blot(q*(34+58*u)+part+sw,-188+y,Math.max(.5,2.5+n-1.5*u),2+(i%3===0))}}
+    if(g>.1)for(let i=0;i<150;i++){const u=i/149;if(u>g*1.05||u>.93||S(u*41)>.93)continue;const a=-1.9+u*TAU+T*.12,r=15+S(a*3+T)*.9;blot(C(a)*r*.86,-106+S(a)*r,.5+1.5*S(u*Math.PI)**.7,0,u>.75?3:4)}}
+  // and now it is laid on the picture: the blade parts it along its way, and the two halves come undone
+  const cu=gone,co=.42,si=.9;for(let j=by0;j<=by1;j++)for(let i=bx0;i<=bx1;i++){const o=j*BW+i,v=BF[o],L=BL[o];if(!v&&!L)continue;let lx_=i-OX,ly_=j-OY;
+    if(cu>0){const side=lx_*co*f+(ly_+52)*si>0?1:-1,far=Math.abs(lx_*co*f+(ly_+52)*si),n=nz(i*1.5+ph*9|0,j*1.5+t*6|0);if(n*.95+.12<cu*1.15||far<cu*3)continue;lx_+=side*-f*cu*17+(n-.5)*cu*22;ly_+=side*cu*13-cu*cu*(1-n)*26}
+    const x=Math.round(X+lx_),y=Math.round(Y+ly_);if(x<0||y<0||x>=w||y>=h)continue;const b=BY[(y&3)*4+(x&3)];
+    if(L&&open>.1&&cu<.3){px32[y*w+x]=PAL[L===4?ix(PA,5):L===3?ix(GO,4):ix(GO,2)];continue}if(!v)continue;if(amb<.5&&amb*2.4+.1<b*.45+nz(i*1.3+t*5|0,j*1.1)*.75)continue;
+    const edge=!BF[o-1]||!BF[o+1]||!BF[o-BW]||!BF[o+BW],l=lamp(x,y);let c=ix(NI,0);if(edge)c=l>1.5+b?ix(SK,3):l>.5+b*.8?ix(AR,2):b>.55?ix(AR,1):ix(NI,1);else if(v===3)c=l>1.3+b*1.8?ix(AR,2):l>.5+b?ix(AR,1):b>.4?ix(AR,0):ix(NI,1);else if(l>2.4+b*1.4)c=ix(AR,0);px32[y*w+x]=PAL[c]}}
+/* the window he dreams of. Its panes light one after the other; one is not there. In the middle, later, something looks out */
+const PANE=[[RO,GO,RO,GO,RO,GO,RO,GO,RO,GO,RO,GO],[SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE,SK,AR,SE]],GAP=10;
+function pane(a,b,u,eye){const d=Math.hypot(a,b);if(d>1)return-1;const an=(Math.atan2(b,a)/TAU+1)%1;let s;
+  if(d<.215){if(eye>0){const y=b/.215,x=a/.215;if(Math.abs(y)>eye*Math.sqrt(Math.max(0,1-x*x)))return ix(NI,0);const q=Math.hypot(a,b-.03)/.215;return Math.abs(a)<.022+.02*(1-Math.abs(y))&&q<.62?ix(NI,0):q<.66?ix(GO,q<.4?5:3):ix(PA,5)}return u>0?ix(GO,4):-1}
+  if(d>.25&&d<.62){s=an*12;const e=s%1,pet=.62-.16*Math.abs(e-.5)**1.5*2.8,n=s|0;if(e>.07&&e<.93&&d<pet&&n!==GAP&&u>.4+n*.16)return ix(PANE[0][n],3+(n%3===0))}
+  else if(d>.66&&d<.95){s=an*24;const e=s%1,n=s|0;if(e>.09&&e<.91&&u>1.5+((n*7)%24)*.09)return ix(PANE[1][n],3)}return d>.95||d>.62&&d<.66||d>.215&&d<.25?ix(NI,1):ix(NI,0)}
+function glass(X,Y,r,k,u,eye,HZ){if(k<=0)return;for(let y=Math.max(0,Y-r|0);y<h;y++){const refl=y>=HZ;let yy=refl?HZ-(y-HZ)*1.12-1:y;const dx=refl?Math.round(2.6*Math.sin(y*.9+t*2.2)*(.4+(y-HZ)/40)):0;const b=(yy-Y)/r;if(Math.abs(b)>1)continue;for(let x=Math.max(0,X-r-6|0);x<Math.min(w,X+r+6);x++){const c=pane((x+dx-X)/r,b,u,eye);if(c<0)continue;const by=BY[(y&3)*4+(x&3)];if(refl){if(((y*3+x*.15+t*6|0)%5)<2||c%6<2||k*.75<by)continue;px32[y*w+x]=PAL[c-1-(by>.5)];continue}if(k<by)continue;const v=c%6,l=v>1&&nz(x*1.1|0,y*1.1|0)>.62-by*.12&&v<5?1:0;px32[y*w+x]=PAL[c+l]}}}
+/* and what comes up behind it, and shuts. Five of them */
+function fingers(X,Y,r,HZ,up,shut){if(up<=0)return;const B=[[-1.5,.5,.17],[-.82,1.02,.2],[-.05,1.2,.215],[.74,1.06,.2],[1.5,.55,.17]];for(const[q,l,th]of B){const sd=Math.sign(q)||.001,e=sm(up*1.35-Math.abs(q)*.22),H_=(HZ-Y+r*l)*e,x0=X+q*r,P=[[x0,HZ+14],[x0+sd*.10*r*(1-shut),HZ-H_*.48],[x0-q*r*(.12+.30*shut),HZ-H_*(.82-.10*shut)],[x0-q*r*(.24+.62*shut),HZ-H_*(1-.42*shut)]],R_=[th*1.12,th,th*.84,th*.5].map(v=>v*r);
+    const Q_=[];for(let i=0;i<=12;i++){const k=Math.min(2,i/4|0),v=i/4-k,g=n=>P[clamp(n,0,3)],c=z=>.5*(2*g(k)[z]+(g(k+1)[z]-g(k-1)[z])*v+(2*g(k-1)[z]-5*g(k)[z]+4*g(k+1)[z]-g(k+2)[z])*v*v+(3*g(k)[z]-g(k-1)[z]-3*g(k+1)[z]+g(k+2)[z])*v**3);Q_.push([c(0),c(1),mix(R_[k],R_[k+1],v)*(1+.07*Math.cos(v*TAU))])}
+    const ax=Math.max(0,Math.min(...P.map(p=>p[0]))-th*r*1.3|0),bx=Math.min(w,Math.max(...P.map(p=>p[0]))+th*r*1.3),ay=Math.max(0,Math.min(...P.map(p=>p[1]))-th*r|0);for(let y=ay;y<Math.min(h,HZ);y++)for(let x=ax;x<bx;x++){let m=9,nx=0,s_=0,f=0;for(let i=0;i<Q_.length-1;i++){const[a,b,R1]=Q_[i],[c,d,R2]=Q_[i+1],vx=c-a,vy=d-b,u=clamp(((x-a)*vx+(y-b)*vy)/(vx*vx+vy*vy+1e-6)),dx=x-a-vx*u,dy=y-b-vy*u,R0=mix(R1,R2,u),k=Math.hypot(dx,dy)/R0;if(k<m){m=k;nx=dx*(X-x0||.01);s_=(i+u)/4}}if(m>1)continue;const by=BY[(y&3)*4+(x&3)],cr=m<.82&&(Math.abs(s_-1+m*m*.05)<.035||Math.abs(s_-2+m*m*.05)<.04);let v=m>.9?0:cr?0:nx>0&&m>.45?(m-.45)*3.4:.25;v+=nz(x*.9|0,y*.6|0)*.9-.4;const c=Math.floor(v+by);px32[y*w+x]=PAL[c<=0?ix(NI,0):c===1?ix(AR,0):ix(AR,1)]}}}
 function shard(X,Y,k){const S=['..1..','.121.','.1321','.1231','..121','..11.','...1.'],C=[0,ix(RO,3),ix(RO,5),ix(PA,5)];if(k<=0)return;S.forEach((r,j)=>{for(let i=0;i<5;i++){const c=+r[i];if(c)dot(X-2+i,Y-6+j,c===1&&(t*3+j|0)%5===0?ix(GO,5):C[c])}});for(let i=0;i<14;i++){const a=i*2.4+t*.4,q=5+((t*9+i*7)%17);if((i+(t*6|0))%3)dot(X+Math.cos(a)*q,Y-3+Math.sin(a)*q*.8,[ix(GO,5),ix(RO,4),ix(SK,5)][i%3])}}
-// ---- what happens. Seconds
-const A=10.2,B_=19.2;      // the hills; the stones; he kneels
-const PEEK=[['palm',-118,0,12.0,1],['ink',-62,-4,12.9,0],['mask',74,-2,13.5,1],['king',-176,-2,14.0,0],['palm',128,2,14.3,0]];
-function film(dt){t+=dt;const S=O.Snd,once=(k,f)=>{if(!beat[k]){beat[k]=1;f()}},first=t<A,kn=t>B_;
-  const stop=t>6.9&&t<8.7||t>14.9&&t<16.9||kn,walk=!stop&&t<B_;if(t>=A&&!beat.cut){beat.cut=1;cx=fx=0}
-  if(walk){const q=foot;fx+=dt*17;foot+=dt*1.18;if((q*2|0)!==(foot*2|0)){S&&S.step&&S.step()}}cx=fx;
-  let f=walk?(foot%1)*8|0:8;if(t>15.2&&t<16.6)f=9;if(kn){const u=t-B_;f=u<.5?8:u<1.5?10:u<2.3?11:u<5.4?12:u<6.6?13:u<7.4?11:14}
-  GY=Math.round(Math.max(h*.66,h-88));const px_=Math.round(w*(w<h?.5:first?.40:.52)),py=GY+36,at=M.big.at[f],X0=px_-42+(f>9&&f<14?0:0),Y0=Math.round(py-at.foot[1]);
-  lx=X0+at.lamp[0];ly=Y0+at.lamp[1];const gut=kn?sm((t-B_-2.2)/1.2)*(1-sm((t-B_-5.6)/.8)):0;glow=(1+.05*Math.sin(t*9)+.04*Math.sin(t*23))*(1-.62*gut);if(t>14.0&&t<15.4)glow*=.72+.2*Math.sin(t*31);LR=first?50:58;
-  sg=kn?sm((t-B_-2.1)/.6)*(1-sm((t-B_-6.4)/.5)):0;sx=X0+at.hand[0];sy=Y0+at.hand[1];
-  const sink=sm((t-6.6)/2.6);
-  if(first){const mx=w*.60-cx*.03,my=GY*.42;sky(mx,my,Math.min(w,h)*.25,1);const H=M.hills,hx=w*.60-H.w*.5-cx*.06+6,hy=GY-H.h+16;/* one of them is not where it was */
-    for(const[a,b,d]of[[0,92,0],[92,135,0],[135,171,0],[171,206,0],[206,290,1]])lay(H,hx,hy+(d?sink*26:0),1.3,.05,0,{cut:[a,b],fy:.66,fk:3});mist(GY-44,GY+12,.95,9,ix(SE,1),0);
-    if(t>6.6&&!beat.b){beat.b=1;S&&S.low&&S.low();for(let i=0;i<16;i++)birds.push({x:hx+225+Math.random()*18,y:hy+34+Math.random()*16,v:[14+Math.random()*30,-9-Math.random()*16],p:Math.random()*9})}
-    for(const b of birds){b.x+=b.v[0]*dt;b.y+=b.v[1]*dt;b.v[1]+=dt*2;const q=Math.sin(t*13+b.p)>0?1:0;for(const[i,j]of[[0,0],[-1,-q],[1,-q],[-2,-2*q+1],[2,-2*q+1]])dot(b.x+i,b.y+j,0)}
-    lay(M.stones,-cx*.8-620,GY-128,.8,.14,.9,{wrap:1})}
-  else{sky(w*.24-cx*.02,GY*.3,Math.min(w,h)*.10,1);mist(GY*.25,GY+4,.8,5,ix(SE,1),0);lay(M.hills,w*.72-145-cx*.05,GY-118,.9,.3,0,{fy:.4,fk:2});mist(GY-70,GY+16,1,-7,ix(SE,1),1);
-    const look=t>15.3&&t<17.4;for(const[k,x,y,a,fl]of PEEK){let o=sm((t-a)/.35);if(t>15.1)o*=1-sm((t-15.1-(a%.3))/.16);if(t>17.5&&k!=='mask')o=Math.max(o,sm((t-17.5-(a%1)*.9)/.4)*(1-sm((t-21.3)/.25)));const bl=Math.sin(t*1.9+a*7)>.985?0:1;const away=sm((t-21.3)/1.6)*60*(x<0?-1:1);if(t<23.2)thing(k,(t*4+a|0)%3,px_+x-(fx-26)*.8+away,GY+46+y,o*bl,.15+.45*sm((t-a+1)/1),fl)}
-    lay(M.stones,-cx*.8-330,GY-128,.8,.14,.9,{wrap:1});window_(px_+6,GY-Math.min(50,GY*.42),Math.min(62,w*.42),kn?sm((t-B_-2.5)/1.5)*(1-sm((t-B_-6.1)/.7))*.92:0)}
-  lay(M.ground,-cx,GY,.9,0,1,{wrap:1});for(let y=GY+M.ground.h;y<h;y++)for(let x=0;x<w;x++)px32[y*w+x]=PAL[0];
-  for(let i=-13;i<=13;i++)for(let j=-2;j<=2;j++)if((i/13)**2+(j/2.6)**2<1&&(i+j)&1)dot(px_+i-2,py+2+j,0);
-  lay({...M.big,x:f*84,w:84},X0,Y0,1.1,0,1);if(sg>0&&f===12||f===13&&sg>0)shard(sx,sy-3,sg);
-  mist(GY+2,GY+74,first?.62:.72,14,ix(SE,1),1);lay(M.near,first?-cx*1.5-155:-cx*1.9-260,h-112,.25,.10,.25,{wrap:1});
-  if(kn){const u=t-B_;if(at&&u>2.1)once('ting',()=>{S&&S.hum&&S.hum(2)});if(u>.55)once('kneel',()=>S&&S.creak&&S.creak(.1));if(u>7)once('hilt',()=>S&&S.low&&S.low())}if(t>14)once('felt',()=>S&&S.low&&S.low());
-  // out of the black, through the mist between, and into the white
-  const bk=1-sm((t-.5)/3),wh=Math.max(1-Math.abs(t-A)/.9,0),end=sm((t-27.2)/2.1);if(bk>0||wh>0||end>0)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const b=BY[(y&3)*4+(x&3)],n=.3*nz(x+t*20|0,y*2|0);if(bk>0&&bk*1.3-n>b&&Math.hypot(x-lx,y-ly)>(1-bk)*w*.9)px32[y*w+x]=PAL[0];if(wh>0&&wh*1.6-.5*n>b)px32[y*w+x]=PAL[ix(SE,1)];if(end>0){const v=end*6.6-n*2+b-.5;if(v>.6)px32[y*w+x]=v>5.6?0xffe8f0f1:PAL[v>4.6?ix(PA,4):v>3.6?ix(SK,4):v>2.6?ix(SE,4):v>1.6?ix(SE,3):ix(SE,2)]}}}
-function step(dt){if(!on)return;film(dt);{const z=calm?0:sm((t-B_-.4)/3.2)*(1-sm((t-26.8)/1.6)),k=1+.3*z;cv.style.transformOrigin=`${w*(w<h?.5:.52)*p}px ${(GY+20)*p}px`;cv.style.transform=z?`scale(${k.toFixed(4)})`:''}g.putImageData(im,0,0);if(t>=LEN)finish()}
+/* a fire of sticks; k: how high it still burns */
+function fire(X,Y,k){for(let i=-6;i<=6;i++){dot(X+i,Y-(Math.abs(i)%3===0),ix(WO,1));dot(X+i*.7,Y-1-(i&1),ix(WO,i&1?0:2))}const H_=17*k;if(k>.04)for(let i=-5;i<=5;i++){const a=(1-(i/5.6)**2)*H_*(.55+.75*nz(i*9+t*34|0,t*21|0));for(let j=0;j<a;j++){const q=j/(a+.1)+Math.abs(i)*.09;dot(X+i+Math.round(Math.sin(t*7+j*.5)*j*.09),Y-2-j,q<.34?ix(GO,5):q<.6?ix(GO,3):q<.84?ix(FO,4):ix(FO,2))}}for(let i=0;i<9;i++){const u=(t*.55+i*.37)%1;if(i/9<k+.12)dot(X+Math.sin(i*5+t*2)*5*(.4+u),Y-8-u*46*(.4+k),u<.5?ix(GO,4):ix(FO,2))}if(k<.5)for(let j=0;j<44;j++)if((j+(t*9|0))%3&&BY[(j&3)*4]>j/50*.9+k)dot(X+Math.sin(j*.16-t*1.5)*(1+j*.12),Y-4-j,ix(SE,k<.02?3:2))}
+/* the way of the blade, for a fifth of a second */
+function arc(X,Y,u,d){if(u<0||u>1)return;for(let i=0;i<60;i++){const a=-1.5+i/60*2.5;if(i/60>u*2.6||i/60<u*1.9-.9)continue;const n=4.2*Math.sin(i/60*Math.PI)*(1-u*.5);for(let j=0;j<n;j++){const q=24-j;dot(X+d*Math.cos(a)*q,Y+Math.sin(a)*q*.86,j<1?ix(PA,5):j<2?ix(SK,5):ix(SK,3))}}}
+// ---- what happens. Seconds: the road, the camp, the dream, the morning
+const PEEK=[['veil',-112,0,6.6],['knot',100,-4,9],['tide',-60,-2,11],['veil',-176,-2,12.6],['knot',136,2,13.3]];
+const HIT=[['knot',PUT+3.3,1],['tide',PUT+6.05,-1],['veil',PUT+8.8,1]];      // who comes, when the blade meets it, from which side
+function film(dt){t+=dt;const S=O.Snd;if(S&&S.wind){for(const[a,k]of TUNE)if(t>=a&&!beat['m'+a]){beat['m'+a]=1;if(t-a<2)S.scene(k,0,k?0:a===T3-.2?.8:1.1)}for(const[a,v]of AIR)if(t>=a&&!beat['w'+a]){beat['w'+a]=1;S.wind(v)}}const once=(k,f)=>{if(!beat[k]){beat[k]=1;f()}},hear=(k,a,...v)=>{if(t>a)once(k+a,()=>S&&S[k]&&S[k](...v))};day=0;sg=0;
+  if(t<T1)road(dt,S,hear,once);else if(t<T2||t>=T3)camp(dt,S,hear);else dream(dt,S,hear);
+  // out of the black, through the mist, into sleep, and into the white
+  const bk=Math.max(1-sm((t-.6)/4.2),sm((t-T2+1.5)/1.4)*(t<T2+.01),t>=T2?1-sm((t-T2)/1.2):0,t<T3?sm((t-T3+1.1)/.7):0),wh=Math.max(1-Math.abs(t-T1)/.95,0,t>=T3?1-sm((t-T3)/1.5):0),end=sm((t-LEN+2.1)/2);
+  if(bk>0||wh>0||end>0)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const b=BY[(y&3)*4+(x&3)],n=.3*nz(x+t*20|0,y*2|0);if(bk>0&&bk*1.35-n>b&&(bk>.97||Math.hypot(x-lx,y-ly)>(1-bk)*w*.9))px32[y*w+x]=PAL[0];if(wh>0&&wh*1.6-.5*n>b)px32[y*w+x]=PAL[ix(SE,t>=T3?4:1)];if(end>0){const v=end*6.6-n*2+b-.5;if(v>.6)px32[y*w+x]=v>5.6?0xffe8f0f1:PAL[v>4.6?ix(PA,4):v>3.6?ix(SK,4):v>2.6?ix(SE,4):v>1.6?ix(SE,3):ix(SE,2)]}}}
+const floor=()=>{lay(M.ground,-cx,GY,.9,0,1,{wrap:1});for(let y=GY+M.ground.h;y<h;y++)for(let x=0;x<w;x++)px32[y*w+x]=PAL[0]},shade_=(X,Y)=>{for(let i=-13;i<=13;i++)for(let j=-2;j<=2;j++)if((i/13)**2+(j/2.6)**2<1&&(i+j)&1)dot(X+i-2,Y+2+j,0)};
+function road(dt,S,hear,once){const walk=t<W;if(walk){const q=foot;fx+=dt*17;foot+=dt*1.18;if((q*2|0)!==(foot*2|0)){S&&S.step&&S.step()}}cx=fx;
+  const set=t>PUT&&t<TAKE,held=t>UP,end_=PUT+8.8;let f=walk?(foot%1)*8|0:8;if(t>W+.7&&t<PUT-.5)f=9;if(t>PUT-.5&&t<PUT+.4||t>TAKE-.5&&t<TAKE+.3)f=10;if(held)f=20;
+  GY=Math.round(Math.max(h*.66,h-88));const px_=Math.round(w*(w<h?.5:.46)),py=GY+36,at=M.big.at[f],X0=px_-42,Y0=Math.round(py-M.big.at[8].foot[1]);
+  // the blade is out while the lantern stands on the road
+  let fight=t>PUT+.4&&t<TAKE-.5,ff=(t*5|0)%4,fl=0,dx=0,u=0;for(const[k,a,d]of HIT){const q=t-a+.2;if(q>0&&q<.75){ff=q<.1?6:q<.2?7:q<.3?8:q<.42?9:q<.58?10:11;fl=d<0;dx=d*5*sm(q/.2)*(1-sm((q-.4)/.3));u=(t-a+.06)/.24}else if(d<0&&t>a-1.2&&t<a+.7)fl=1}if(t>TALL+.5&&t<TAKE-.5){ff=13;dx=-7*sm((t-TALL-.5)/.5)}
+  const lit=held?1.25*sm((t-UP)/1.1):0;if(set){lx=px_-26;ly=py-4}else{lx=X0+at.lamp[0];ly=Y0+at.lamp[1]}glow=(1+.05*Math.sin(t*9)+.04*Math.sin(t*23))*(1+.35*lit);if(t>W-.5&&t<W+1||t>TALL&&t<UP)glow*=.72+.2*Math.sin(t*31);LR=56+74*lit;
+  let sh=0;for(const[,a]of HIT)if(t>a&&t<a+.14)sh=1;cx+=sh?Math.sin(t*90)*1.4:0;
+  const mx=w*.66-cx*.03,my=GY*.40;sky(mx,my,Math.min(w,h)*.2,1);lay(M.far,-cx*.07-(w<h?560:455),GY-104,1.25,.05,0,{wrap:1,fy:.62,fk:2.6});mist(GY-40,GY+12,.9,9,ix(SE,1),0);
+  for(const[k,x,y,a]of PEEK){let o=sm((t-a)/.35);o*=1-sm((t-W-.5-(a%.5))/.3);const back=sm((t-PUT-.8-(a%1))/.9)*(1-sm((t-UP-.3)/.5));if(k==='veil')o=Math.max(o,back);if(o<=0&&t<W+.9||t>UP+2||t<a-.4)continue;const bl=Math.sin(t*1.9+a*7)>.985?0:1,near_=walk?(fx-17*a)*.5:(W-a)*8.5;const X_=px_+x-near_*.35-(x>0?(fx-17*a)*.3:0);if(X_>-90&&X_<w+90&&(k==='veil'||t<W+2.2))thing(k,X_,GY+38+y,o*bl,.05+.27*sm((t-a)/1)*(t>W+.8?k==='veil'?.8:1-sm((t-W-.8)/1.4):1),x>0?1:-1,0,0,a*3)}
+  lay(M.stones,-(cx-98)*.8-330,GY-128,.8,.14,.9,{wrap:1});floor();
+  // the tall one. It does not run at him; it waits until he lifts the light
+  if(t>TALL-.1&&t<UP+3){const o=sm((t-TALL)/1.9),g_=sm((t-UP-.7)/2);thing('tall',px_+78+g_*14,GY+46,1-sm((t-UP-.6)/.3),.1+.75*o,1,g_,sm((t-TALL-1.5)/1.8))}
+  for(const[k,a,d]of HIT){const q=t-a;if(q<-1.9||q>.9)continue;const c=sm((q+1.7)/.5),j_=clamp((q+.6)/.6)**2;thing(k,px_+d*mix(112,46,j_)+d*Math.max(0,q)*26,GY+42,c*(q<.06),1.0*sm((q+1.9)/1.1),d,q>0?.1+q*1.05:0,j_,a*3)}
+  shade_(px_+dx,py);if(set)lay({...M.big,x:10*84,w:84},px_-26-54,py-4-55,1.1,0,1,{cut:[49,61],cy:[47,62]});
+  if(fight)lay({x:ff*84,...FX_},px_-42+dx,py-47+(ff===13?-3:0),1.3,0,1,{S:FX_.s,flip:fl});else lay({...M.big,x:f*84,w:84},X0,Y0,1.1,0,1);
+  for(const[,a,d]of HIT)arc(px_+d*4,py-12,(t-a+.06)/.24,d);
+  for(const[,a,d]of HIT)once_(a)&&once('b'+a,()=>{for(let i=0;i<26;i++)birds.push({x:px_+d*(28+Math.random()*26),y:py-8-Math.random()*40,v:[d*(10+Math.random()*60),-20-Math.random()*40],l:.5+Math.random()*.7,c:i%5?ix(AR,i%3):ix(GO,4)})});
+  for(const b of birds){b.l-=dt;if(b.l<0)continue;b.x+=b.v[0]*dt;b.y+=b.v[1]*dt;b.v[0]*=.96;b.v[1]*=.97;dot(b.x,b.y,b.c);dot(b.x+1,b.y,b.c)}
+  mist(GY+2,GY+74,.6*(1-.7*lit),14,ix(SE,1),1);lay(M.near,px_+252-385-(cx-98)*1.7,h-112,.25,.10,.25,{wrap:1});
+  hear('low',W+.2);hear('creak',PUT,.1);for(const[,a]of HIT){hear('rush',a-.62);hear('swing',a-.1);hear('cut',a);hear('vanish',a+.12)}hear('low',TALL);hear('flame',UP+.1);hear('vanish',UP+.8,1)}
+const once_=a=>t>a;
+function camp(dt,S,hear){const am=t>=T3,u=am?t-T3:t-T1;cx=340;GY=Math.round(Math.max(h*.66,h-88));const px_=Math.round(w*(w<h?.42:.47)),py=GY+30,low=am?0:1-.72*sm((u-12)/5),X=px_+30;
+  let f=am?u<1.7?17+((t*.6|0)&1):u<4.4?19:8:u<12.6?15+((t*.7|0)&1):17+((t*.5|0)&1);const up=f===8,at=M.big.at[f],X0=px_-42,Y0=Math.round(py-51.9+(up?0:-3));
+  lx=X;ly=py-8;LR=74*(.55+.45*low);glow=am?0:low*(1+.07*Math.sin(t*11)+.06*Math.sin(t*27));day=am?2.3+sm(u/6)*.9:0;
+  if(am)dawn(u);else{sky(w*.8,GY*.24,Math.min(w,h)*.09,1)}
+  lay(M.far,-250,GY-104,am?2.4:1.15,am?.25:.05,0,{wrap:1,fy:.62,fk:2.6});mist(GY-44,GY+12,am?.95:.8,5,ix(SE,am?3:1),0);lay(M.camp,px_-150,GY-112,am?.9:.7,.04,.95);floor();shade_(px_,py-1);
+  fire(X,py+1,am?0:low);
+  /* something in a cloth, which he looks at every night */
+  sg=am?0:sm((u-5)/1.2)*(1-sm((u-10.6)/1));lay({...M.big,x:f*84,w:84},X0,Y0,1.2,0,1);if(sg>0&&at.hand){sx=X0+at.hand[0]+2;sy=Y0+at.hand[1];shard(sx,sy-2,sg)}
+  mist(GY+4,GY+70,am?.34:.45,9,ix(SE,am?3:1),am?0:1);lay(M.near,px_+15-385,h-112,am?1.6:.25,.10,am?0:.2,{wrap:1});
+  /* nothing is heard here but the wind */if(am)hear('creak',T3+1.8,.1)}
+const DAWN=[SE,SE,SK,SK,PA,PA];function dawn(u){const DW=[ix(SE,2),ix(SE,3),ix(SE,3),ix(SE,4),ix(SK,4),ix(PA,4),ix(PA,5)];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const b=BY[(y&3)*4+(x&3)],v=.4+clamp(y/GY)**1.3*4.2+sm(u/5)*.9+(nz(x*.5+t*2|0,y*1.4|0)-.5)*1.3;px32[y*w+x]=PAL[DW[clamp(Math.floor(v+b),0,6)]]}}
+function dream(dt,S,hear){const u=(t-T2)*SLOW,HZ=Math.round(h*.70),X=Math.round(w*.5),r=Math.min(w*.42,h*.255),Y=Math.round(HZ-r-9),shut=sm((u-9)/1.7),up=sm((u-6.2)/2.6),k=sm((u-.6)/1.5)*(1-.97*sm((u-9.8)/1.0)),eye=u>7.6?sm((u-7.6)/.5)*(1-sm((u-11.1)/.35)):0;
+  glow=0;day=.5+2.4*k;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const b=BY[(y&3)*4+(x&3)];let v=y<HZ?.1+1.5*Math.exp(-Math.hypot(x-X,y-Y)/r+.9)*k*.55+(nz(x*.5+t*3|0,y|0)-.5)*.7:.2+.5*(1-(y-HZ)/(h-HZ))*k+((y*3+x*.2+t*4|0)%9===0?.5*k:0);const c=Math.floor(v+b);px32[y*w+x]=PAL[c<=0?ix(NI,0):c===1?ix(AR,0):c===2?ix(SE,1):ix(AR,2)]}
+  glass(X,Y,r,k,u,0,HZ);fingers(X,Y,r,HZ,up,shut);
+  if(eye>0){const e=r*.24;for(let y=-e|0;y<e;y++)for(let x=-e*1.5|0;x<e*1.5;x++){const a=x/(e*1.5),b=y/e,lid=(1-a*a)*eye;if(Math.abs(b)>lid)continue;const q=Math.hypot(x,y-e*.16*sm((u-8.3)/.5))/e;dot(X+x,Y+y,Math.abs(b)>lid-.14?ix(AR,2):q<.66?Math.abs(x)<e*.12?ix(NI,0):q<.36?ix(GO,5):q<.55?ix(GO,3):ix(FO,2):ix(PA,BY[(y&3)*4+(x&3)]>.5?4:3))}}
+  const go=sm(u/5.2),wx=mix(-20,X-r*.15,u<5.2?clamp(u/5.2):1),ff=u<5.2?(u*1.18%1)*8|0:8,py=HZ+Math.round((h-HZ)*.42);lay({...M.big,x:ff*84,w:84},wx-42,py-52,.35+1.5*k,0,0);for(let j=0;j<20;j++)for(let i=0;i<30;i++)if((j+(t*5|0))%3&&R.d[(M.big.y+50-j)*R.W+ff*84+27+i])dot(wx-15+i+Math.sin(j+t*3),py+2+j,ix(NI,0));
+  const a=(GAP+.5)/12*TAU,q=sm((u-5.4)/2.6),fall=clamp((u-9.1)/1)**2,tx=X+Math.cos(a)*r*.43,ty=Y+Math.sin(a)*r*.43,hx=wx+9,hy=py-12;if(u>5.2&&u<10.2){const stop_=q*.86;shard(mix(hx,tx,stop_)+Math.sin(u*3)*2*(1-q),mix(hy,ty,stop_)-Math.sin(stop_*Math.PI)*14+fall*(HZ-ty),1)}
+  if(u<5.2){const n=u*2.36|0;if(n!==foot){foot=n;S&&S.plop&&n%2&&S.plop()}}lx=X;ly=Y;hear('low',T2+6.4/SLOW);hear('low',T2+7.7/SLOW);hear('snuff',T2+9.9/SLOW)}
+function step(dt){if(!on)return;film(dt);{const d=t>=T2&&t<T3,z=calm?0:t<T1?.22*sm((t-PUT+1)/4)*(1-sm((t-TAKE-1)/3)):d?.16*sm((t-T2)/15):t<T2?.16*sm((t-T1)/16):.12*(1-sm((t-T3)/7)),k=1+z;cv.style.transformOrigin=`${w*(w<h?.5:d?.5:.5)*p}px ${(d?h*.5:GY+16)*p}px`;cv.style.transform=z>.001?`scale(${k.toFixed(4)})`:''}g.putImageData(im,0,0);if(t>=LEN)finish()}
 function finish(){if(!on)return;on=false;cancelAnimationFrame(raf);const d=done;done=null;d&&d()}
+/* music for the walk, a hush, a drum for the strokes; only the wind by the fire; a few notes for the dream */const TUNE=[[0,'mist'],[W+.1,null],[PUT,'stir'],[T1-.6,null],[T2+.6,'dream'],[T3-.2,null]],AIR=[[0,.10],[W,.34],[PUT+2,.14],[T1-1.5,1],[T2,.16],[T3-.6,.55]];
 return{load,get on(){return on},get t(){return t},set t(v){t=v},step,skip:finish,fit(){on&&fit()},hide(){if(cv)cv.style.display='none'},
   async run(o={}){O=o;await load();if(!cv){cv=document.createElement('canvas');cv.id='road';cv.setAttribute('role','img');cv.setAttribute('aria-label','A fox walks along a road at night with a lantern and a sword on his back.');document.body.append(cv);addEventListener('resize',()=>on&&fit())}cv.style.display='block';t=0;cx=fx=foot=0;beat={};birds=[];fit();on=true;last=performance.now();return new Promise(r=>{done=r;const go=n=>{if(!on)return;raf=requestAnimationFrame(go);const dt=Math.min(.05,(n-last)/1000);last=n;if(!window.__still)step(dt)};raf=requestAnimationFrame(go)})}}})();
