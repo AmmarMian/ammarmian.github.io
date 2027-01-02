@@ -74,7 +74,13 @@ telescope:'I counted the south lamps for him, every evening. You have miscounted
 /* what the old diver tells, when all of them are quiet, and not before. TOLD: what there is to say after it. LEGEND: the words laid on the picture */
 const TALE=[()=>'You’ve been busy. It’s so quiet I can hear my own oars.',()=>'I’ll say it now, then. I didn’t like to while they were listening.',()=>'Everyone was looking up, that night. I was looking down. Put your lamp out a moment.'],
  TOLD=[()=>'You have it, haven’t you? In the cloth. I saw it shine when you bent over.',()=>'There’s a window in the church. I always wondered about the gap.'],
- LEGEND=['It held us up. All of us.','Then, one night, something else held on.','One light got away. I saw it fall, past the last of the roads.'];
+ /* from which beat to which */LEGEND=[
+  [1.2,4,'It held us up. All of us.'],[4.6,7,'We never asked it why.'],
+  [8.2,11,'Seven chains. Nobody ever saw the top of them.'],
+  [12,14.6,'Dig deep enough, my mother said, and you’ll hear breathing.'],
+  [16.2,18.9,'Then, one night, something else held on.'],[19.8,22.3,'The fingers went one at a time.'],[23.4,26.2,'I counted.'],
+  [29.5,31.3,'Morning never came. The water did.'],
+  [32.3,34.7,'One light got away.'],[35.3,37.9,'I saw it fall, past the last of the roads.']];
 /* Old nets, left when the boats went up, that have gone on fishing for nobody. Who is caught, where, and what is said when the sword has let them go. */
 const NETS=[['goldfish',-95,95,5.6,''],['turtle',2,-66,.6,''],['carp',-74,-34,2.1,''],['perch',28,35,.6,''],['ray',79,-11,-11.4,'']],
  NET_={see:'An old net, still fishing.',last:'That was the last net.'};
